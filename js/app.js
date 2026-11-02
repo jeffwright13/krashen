@@ -5,7 +5,7 @@ import { getApiKey, setApiKey, getModel, setModel, getSettings, setSettings } fr
 import { getHistory, appendHistory, deleteHistoryEntry, clearHistory, mergeHistory } from './history.js';
 import { exportPieceAsMarkdown, exportPieceAsHTML, exportLibraryAsJSON, exportLibraryAsMarkdown } from './export.js';
 import { buildApgWebExport } from './apgWebExport.js';
-import { parseLibraryJSON } from './import.js';
+import { parseLibraryJSON, parseKrashenMarkdown } from './import.js';
 import { toggleLoading, renderContent, renderError, showToast, triggerDownload, selectContentDisplay, applyFontSizeClass, clampPopupTop } from './display.js';
 import createDefineCache from './defineCache.js';
 
@@ -729,11 +729,11 @@ document.getElementById('load-text-file').addEventListener('change', e => {
   if (!file) return;
   const reader = new FileReader();
   reader.onload = ev => {
-    document.getElementById('load-text-area').value = ev.target.result.trim();
-    const titleEl = document.getElementById('load-text-title-input');
-    if (!titleEl.value.trim()) {
-      titleEl.value = file.name.replace(/\.[^.]+$/, '');
-    }
+    const text = ev.target.result.trim();
+    document.getElementById('load-text-area').value = text;
+    // Always overwrite: a title left over from an earlier load would otherwise label this file
+    document.getElementById('load-text-title-input').value =
+      parseKrashenMarkdown(text)?.title || file.name.replace(/\.[^.]+$/, '');
   };
   reader.readAsText(file);
   e.target.value = '';
@@ -743,20 +743,26 @@ document.getElementById('display-text-btn').addEventListener('click', () => {
   const rawText = document.getElementById('load-text-area').value.trim();
   if (!rawText) return;
 
-  const title     = document.getElementById('load-text-title-input').value.trim() || 'Imported text';
-  const content   = `## ${title}\n\n${rawText}`;
-  const wordCount = rawText.split(/\s+/).filter(Boolean).length;
-  const date      = new Date().toLocaleDateString();
+  // A Krashen .md export carries its own metadata; restore it instead of showing it as text
+  const parsed    = parseKrashenMarkdown(rawText);
+  const bodyText  = parsed ? parsed.body : rawText;
+  const title     = document.getElementById('load-text-title-input').value.trim()
+    || parsed?.title || 'Imported text';
+  const topic     = parsed?.meta.topic || title;
+  const config    = parsed ? { cefrLevel: parsed.meta.cefr, targetDialect: parsed.meta.dialect } : null;
+  const content   = `## ${title}\n\n${bodyText}`;
+  const wordCount = bodyText.split(/\s+/).filter(Boolean).length;
+  const date      = parsed?.meta.date || new Date().toLocaleDateString();
 
-  renderContent(content, { cefrLevel: '', wordCount, topic: title, date });
+  renderContent(content, { cefrLevel: config?.cefrLevel ?? '', wordCount, topic, date });
   document.getElementById('export-piece-btn').disabled = false;
   document.getElementById('export-html-btn').disabled = false;
   document.getElementById('export-apgweb-btn').disabled = false;
 
   const activeProfile = window.KrashenProfiles?.getActive();
   persistCurrentEntry({
-    id: Date.now(), date, config: null, content, wordCount,
-    topic: title, title, source: 'user',
+    id: Date.now(), date, config, content, wordCount,
+    topic, title, source: 'user',
     profileId:   activeProfile?.id   ?? null,
     profileName: activeProfile?.name ?? null,
   });

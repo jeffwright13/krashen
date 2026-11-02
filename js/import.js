@@ -30,3 +30,50 @@ export function parseProfileBundle(text) {
   }
   return { profile: obj.profile, vocab: obj.vocab };
 }
+
+const FRONTMATTER_DELIMITER = '---';
+const FRONTMATTER_LINE      = /^(\w+):\s?(.*)$/;
+
+function unquote(value) {
+  return value.length >= 2 && value.startsWith('"') && value.endsWith('"') ? value.slice(1, -1) : value;
+}
+
+// Inverse of exportPieceAsMarkdown. Returns null for anything that isn't a single
+// Krashen piece (no leading frontmatter block), so callers can fall back to plain text.
+export function parseKrashenMarkdown(text) {
+  if (typeof text !== 'string') return null;
+  const lines = text.replace(/\r\n|\r/g, '\n').split('\n');
+  if (lines[0].trim() !== FRONTMATTER_DELIMITER) return null;
+
+  const closeIndex = lines.indexOf(FRONTMATTER_DELIMITER, 1);
+  if (closeIndex === -1) return null;
+
+  const fields = {};
+  for (const line of lines.slice(1, closeIndex)) {
+    const match = FRONTMATTER_LINE.exec(line);
+    if (!match) return null;
+    fields[match[1]] = unquote(match[2].trim());
+  }
+  if (Object.keys(fields).length === 0) return null;
+
+  const rest = lines.slice(closeIndex + 1).join('\n').replace(/^\n+/, '');
+  let title = null;
+  let body  = rest;
+  if (rest.startsWith('# ')) {
+    const firstNewline = rest.indexOf('\n');
+    title = (firstNewline === -1 ? rest : rest.slice(0, firstNewline)).slice(2).trim();
+    body  = firstNewline === -1 ? '' : rest.slice(firstNewline + 1).replace(/^\n+/, '');
+  }
+
+  return {
+    meta: {
+      topic:     fields.topic ?? '',
+      cefr:      fields.cefr ?? '',
+      dialect:   fields.dialect ?? '',
+      wordCount: Number(fields.wordCount) || 0,
+      date:      fields.date ?? '',
+    },
+    title,
+    body: body.trimEnd(),
+  };
+}
