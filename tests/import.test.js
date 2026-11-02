@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { parseLibraryJSON } from '../js/import.js';
+import { parseLibraryJSON, parseKrashenMarkdown } from '../js/import.js';
+import { exportPieceAsMarkdown } from '../js/export.js';
 
 const makeEntry = (id) => ({
   id,
@@ -52,5 +53,60 @@ describe('parseLibraryJSON', () => {
   it('throws when input is not a string', () => {
     expect(() => parseLibraryJSON(null)).toThrow();
     expect(() => parseLibraryJSON(42)).toThrow();
+  });
+});
+
+describe('parseKrashenMarkdown', () => {
+  const entry = {
+    id: 1,
+    date: '11/1/2026',
+    topic: 'test content',
+    content: '## Una prueba sencilla\n\nAyer, Laura tuvo una prueba.\n\nLlegó temprano.',
+    wordCount: 105,
+    config: { cefrLevel: 'A2', targetDialect: 'Neutral' },
+  };
+
+  it('round-trips the output of exportPieceAsMarkdown', () => {
+    const parsed = parseKrashenMarkdown(exportPieceAsMarkdown(entry));
+    expect(parsed).toEqual({
+      meta: { topic: 'test content', cefr: 'A2', dialect: 'Neutral', wordCount: 105, date: '11/1/2026' },
+      title: 'Una prueba sencilla',
+      body: 'Ayer, Laura tuvo una prueba.\n\nLlegó temprano.',
+    });
+  });
+
+  it('handles CRLF line endings', () => {
+    const md = exportPieceAsMarkdown(entry).replace(/\n/g, '\r\n');
+    const parsed = parseKrashenMarkdown(md);
+    expect(parsed.title).toBe('Una prueba sencilla');
+    expect(parsed.body).toBe('Ayer, Laura tuvo una prueba.\n\nLlegó temprano.');
+  });
+
+  it('returns a null title when the piece has none', () => {
+    const parsed = parseKrashenMarkdown(exportPieceAsMarkdown({ ...entry, content: 'Solo texto.' }));
+    expect(parsed.title).toBeNull();
+    expect(parsed.body).toBe('Solo texto.');
+  });
+
+  it('returns empty strings for blank frontmatter values', () => {
+    const parsed = parseKrashenMarkdown(exportPieceAsMarkdown({ ...entry, config: null }));
+    expect(parsed.meta.cefr).toBe('');
+    expect(parsed.meta.dialect).toBe('');
+  });
+
+  it('returns null for plain text with no frontmatter', () => {
+    expect(parseKrashenMarkdown('Hola, me llamo Ana.\n\nVivo en Madrid.')).toBeNull();
+  });
+
+  it('returns null when a leading --- is a rule, not frontmatter', () => {
+    expect(parseKrashenMarkdown('---\n\nHola, me llamo Ana.\n\n---\n\nAdiós.')).toBeNull();
+  });
+
+  it('returns null when the frontmatter block is never closed', () => {
+    expect(parseKrashenMarkdown('---\ntopic: "x"\ncefr: A2\n\nTexto.')).toBeNull();
+  });
+
+  it('returns null for non-string input', () => {
+    expect(parseKrashenMarkdown(null)).toBeNull();
   });
 });
