@@ -1,47 +1,4 @@
-function escapeHtml(str) {
-  return str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-}
-
-function inlineMarkdown(text) {
-  return escapeHtml(text)
-    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*(.+?)\*/g, '<em>$1</em>');
-}
-
-function renderBlock(block) {
-  const trimmed = block.trim();
-  if (!trimmed) return '';
-  if (trimmed.startsWith('#### ')) return `<h4>${inlineMarkdown(trimmed.slice(5).trim())}</h4>`;
-  if (trimmed.startsWith('### '))  return `<h3>${inlineMarkdown(trimmed.slice(4).trim())}</h3>`;
-  if (trimmed.startsWith('## '))   return `<h2>${inlineMarkdown(trimmed.slice(3).trim())}</h2>`;
-  if (/^[-*_]{3,}$/.test(trimmed)) return '<hr>';
-  const lines = block.split('\n').filter(l => l.trim());
-  if (lines.length > 0 && lines.every(l => /^[-*+]\s/.test(l.trim()))) {
-    const items = lines.map(l => `<li>${inlineMarkdown(l.trim().slice(2).trim())}</li>`).join('');
-    return `<ul>${items}</ul>`;
-  }
-  if (lines.length > 0 && lines.every(l => /^\d+\.\s/.test(l.trim()))) {
-    const items = lines.map(l => `<li>${inlineMarkdown(l.trim().replace(/^\d+\.\s+/, ''))}</li>`).join('');
-    return `<ol>${items}</ol>`;
-  }
-  return `<p>${inlineMarkdown(block.replace(/\n/g, ' ').trim())}</p>`;
-}
-
-function parseTitleBody(content) {
-  const normalized  = (content ?? '').replace(/\r\n|\r/g, '\n');
-  const firstNewline = normalized.indexOf('\n');
-  const firstLine    = firstNewline === -1 ? normalized : normalized.slice(0, firstNewline);
-  if (firstLine.startsWith('## ')) {
-    return {
-      title: firstLine.slice(3).trim(),
-      body:  normalized.slice(firstNewline + 1).replace(/^\n+/, ''),
-    };
-  }
-  return { title: null, body: normalized };
-}
+import { escapeHtml, renderBodyBlocks, splitTitleBody } from './markdown.js';
 
 // Every frontmatter field must stay on one line, or parseKrashenMarkdown() rejects the
 // whole block. The Topic field is a multi-line textarea, so whitespace runs (newlines
@@ -60,7 +17,7 @@ function pieceToMarkdown(entry) {
   const cefr    = entry.config?.cefrLevel ?? '';
   const dialect = entry.config?.targetDialect ?? '';
 
-  const { title, body } = parseTitleBody(entry.content);
+  const { title, body } = splitTitleBody(entry.content);
 
   const frontmatter = [
     '---',
@@ -100,9 +57,9 @@ export function exportLibraryAsMarkdown(entries) {
 export function exportPieceAsHTML(entry) {
   const cefr    = entry.config?.cefrLevel ?? '';
   const dialect = entry.config?.targetDialect ?? '';
-  const { title, body } = parseTitleBody(entry.content);
+  const { title, body } = splitTitleBody(entry.content);
 
-  const bodyHtml = body.split(/\n{2,}/).filter(b => b.trim()).map(renderBlock).join('\n');
+  const bodyHtml = renderBodyBlocks(body).join('\n');
 
   const metaParts = [
     cefr    && `<span>${escapeHtml(cefr)}</span>`,

@@ -1130,7 +1130,8 @@ Each DIFF row in the crosswalk has exactly one entry here, in crosswalk order. D
 > **Reader or engineering impact** — Fixes D-027 and D-029 must be applied twice, or the reader and exports diverge.
 > **Decision** — Keep local. Refactor: move `renderBlock` and `inlineMarkdown` into one module imported by both. This is a pure refactor with tests as the guard.
 > **Verification** — Existing display and export tests stay green. Add a parity test rendering the same fixture through both paths.
-> **Jeff's decision** — [ ] Keep local  [ ] Adopt  [ ] Adapt  [ ] Test  [ ] Defer
+> **Status** — Fixed 2026-12-14 on `refactor/shared-markdown-renderer`: `js/markdown.js` shared by display and export, with a parity test.
+> **Jeff's decision** — [x] Keep local  [ ] Adopt  [ ] Adapt  [ ] Test  [ ] Defer
 
 <a id="d-059"></a>
 > **D-059 · Length shortfall is never compared or disclosed**
