@@ -38,7 +38,7 @@ choose.
 
 ## Getting started
 
-**Prerequisites:** Node.js 18+ (for the dev server and tests; the app itself has no
+**Prerequisites:** Node.js 22+ (for the dev server and tests; the app itself has no
 runtime dependencies).
 
 ```bash
