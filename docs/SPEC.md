@@ -76,7 +76,7 @@ only; they are not exposed in the UI and will not be implemented.
 
 The app assembles configured parameters into a structured LLM prompt. This is the most important logic in v1.
 
-- System prompt: establishes the LLM's role as a graded content generator, sets hard constraints (CEFR level, word cap, sentence length, grammar focus, dialect), and asks for dialogue in the dialogue punctuation of printed target-language fiction, one speaker turn per paragraph, never a leading hyphen (Crosstalk script and Q&A instead keep their speaker labels, still with no leading hyphen)
+- System prompt: establishes the LLM's role as a graded content generator, sets hard constraints (CEFR level, word cap, sentence length, grammar focus, dialect), and asks for dialogue in the dialogue punctuation of printed target-language fiction, one speaker turn per paragraph, never a leading hyphen (Crosstalk script and Q&A instead keep their speaker labels, still with no leading hyphen). The optional sentence-length ceiling is grouped under `## Language and Level` with the CEFR and word-cap constraints.
 - User prompt: the content request (topic, format, length, specific includes/excludes)
 
 ### Prompt design notes

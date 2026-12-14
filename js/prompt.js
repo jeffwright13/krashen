@@ -56,13 +56,16 @@ export function buildSystemPrompt(config) {
   const vocabCapLine = config.cefrLevel === 'C2'
     ? `- Vocabulary: no frequency restriction — rare and low-frequency words are expected at this level`
     : `- Vocabulary: restrict to the ${config.wordCap} most common ${config.targetLanguage} words`;
+  const sentenceLengthLine = config.sentenceLengthCeiling !== null && config.sentenceLengthCeiling !== undefined
+    ? `\n- Maximum sentence length: ${config.sentenceLengthCeiling} words`
+    : '';
 
   parts.push(
     `## Language and Level\n` +
     `- Target language: ${config.targetLanguage}\n` +
     `- Dialect/variety: ${config.targetDialect}${dialectDesc ? ` — ${dialectDesc}` : ''}\n` +
     `- CEFR level: ${config.cefrLevel}${cefrDesc ? ` — ${cefrDesc}` : ''}\n` +
-    vocabCapLine + `\n` +
+    vocabCapLine + sentenceLengthLine + `\n` +
     `- Learner's native language: ${config.nativeLanguage} — watch for false cognates and interference patterns`
   );
 
@@ -71,10 +74,6 @@ export function buildSystemPrompt(config) {
       `## Grammar Focus\n` +
       `- Tenses/structures to use: ${config.tenseFocus.join(', ')}`
     );
-  }
-
-  if (config.sentenceLengthCeiling !== null && config.sentenceLengthCeiling !== undefined) {
-    parts.push(`- Maximum sentence length: ${config.sentenceLengthCeiling} words`);
   }
 
   if (config.connectorDensity === 'High') {
