@@ -46,6 +46,13 @@ describe('buildSystemPrompt', () => {
     expect(prompt).not.toContain('printed Spanish');
   });
 
+  it.each(['Crosstalk script', 'Q&A'])('for %s, keeps the format\'s speaker labels instead of the fiction rule', (format) => {
+    const prompt = buildSystemPrompt({ ...base(), outputFormat: format });
+    expect(prompt).not.toContain('printed Spanish fiction');
+    expect(prompt).toMatch(/speaker labels/i);
+    expect(prompt).toMatch(/never start a line of dialogue with a hyphen/i);
+  });
+
   it('includes dialect', () => {
     expect(buildSystemPrompt(base())).toContain('Mexican');
   });

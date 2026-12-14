@@ -91,9 +91,21 @@ describe('renderBlock', () => {
         .toBe('<p>- Hola —dijo Ana.</p><p>- Hola, Ana.</p>');
     });
 
-    it('renders a block whose lines all open with ¿ ¡ or a quote mark as paragraphs', () => {
-      expect(renderBlock('- ¿Vienes?\n- ¡Claro!')).toBe('<p>- ¿Vienes?</p><p>- ¡Claro!</p>');
-      expect(renderBlock('- «Vamos».\n- «No».')).toBe('<p>- «Vamos».</p><p>- «No».</p>');
+    it('recognizes a hyphen dialogue tag (-dijo) as well as — and –', () => {
+      expect(renderBlock('- Hola -dijo Ana.\n- Hola.')).toBe('<p>- Hola -dijo Ana.</p><p>- Hola.</p>');
+      expect(renderBlock('- Hola –dijo Ana.\n- Hola.')).toBe('<p>- Hola –dijo Ana.</p><p>- Hola.</p>');
+    });
+
+    it('treats a block as dialogue if any line opens with ¿ or ¡', () => {
+      expect(renderBlock('- ¿Vienes al parque?\n- Sí, vamos.'))
+        .toBe('<p>- ¿Vienes al parque?</p><p>- Sí, vamos.</p>');
+      expect(renderBlock('- ¡Cuidado!\n- Gracias.')).toBe('<p>- ¡Cuidado!</p><p>- Gracias.</p>');
+    });
+
+    it('renders any single hyphen line as a paragraph, so one-turn-per-block dialogue is consistent', () => {
+      expect(renderBlock('- Sí, vamos.')).toBe('<p>- Sí, vamos.</p>');
+      expect(renderBodyBlocks('- ¿Vienes?\n\n- Sí, vamos.\n\n- Bueno.'))
+        .toEqual(['<p>- ¿Vienes?</p>', '<p>- Sí, vamos.</p>', '<p>- Bueno.</p>']);
     });
 
     it('renders a single hyphen-led question as a paragraph, not a one-item list', () => {
@@ -114,9 +126,16 @@ describe('renderBlock', () => {
         .toBe('<ul><li>Madrid — la capital</li><li>Lima — otra capital</li></ul>');
     });
 
-    it('keeps a list where only some items open with ¿ or ¡ as a list', () => {
-      expect(renderBlock('- ¿Por qué?\n- pan'))
-        .toBe('<ul><li>¿Por qué?</li><li>pan</li></ul>');
+    it('keeps a list of quoted sayings as a list', () => {
+      expect(renderBlock('- «Más vale tarde que nunca».\n- «Quien busca, encuentra».'))
+        .toBe('<ul><li>«Más vale tarde que nunca».</li><li>«Quien busca, encuentra».</li></ul>');
+    });
+
+    it('does not treat a hyphenated number or word as a dialogue tag', () => {
+      expect(renderBlock('- de 3 -5 grados\n- pan'))
+        .toBe('<ul><li>de 3 -5 grados</li><li>pan</li></ul>');
+      expect(renderBlock('- franco-español\n- pan'))
+        .toBe('<ul><li>franco-español</li><li>pan</li></ul>');
     });
   });
 

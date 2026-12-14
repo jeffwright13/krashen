@@ -20,16 +20,20 @@ export function inlineMarkdown(text) {
 
 // Safety net for dialogue that a model wrote with a leading hyphen ("- Hola —dijo Ana.")
 // instead of the target language's own punctuation. The prompt asks for the proper form;
-// this only stops such a block rendering as a bulleted list (sf-audit D-029). Deliberately
-// narrow: a dialogue tag is a dash glued to the next word (" —dijo", " –preguntó"), which a
-// spaced list annotation ("Madrid — la capital") is not; otherwise every line must open
-// like an utterance (¿ ¡ « " “ „). Ordinary lists keep rendering as <ul>.
-const DIALOGUE_TAG    = /\s[—–]\S/;
-const OPENS_UTTERANCE = /^[¿¡«"“„]/;
+// this only stops such a block rendering as a bulleted list (sf-audit D-029). A hyphen
+// block is treated as dialogue when:
+//   - it is a single line (a one-item bullet list in generated prose is never intended,
+//     and models often put each turn in its own block);
+//   - any line has a dialogue tag: a dash glued to a letter (" —dijo", " –dijo", " -dijo"),
+//     which a spaced annotation ("Madrid — la capital") or a number ("-5") is not; or
+//   - any line opens with ¿ or ¡, which in a story almost always starts a spoken turn.
+// Quote marks are not a signal: a list of quoted sayings is still a list.
+const DIALOGUE_TAG    = /\s[—–-]\p{L}/u;
+const OPENS_UTTERANCE = /^[¿¡]/;
 
 function looksLikeDialogue(items) {
-  return items.some(item => DIALOGUE_TAG.test(item))
-      || items.every(item => OPENS_UTTERANCE.test(item));
+  return items.length === 1
+      || items.some(item => DIALOGUE_TAG.test(item) || OPENS_UTTERANCE.test(item));
 }
 
 // Renders one blank-line-separated block as a heading, rule, list or paragraph.
