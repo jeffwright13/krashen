@@ -34,8 +34,12 @@ export function parseProfileBundle(text) {
 const FRONTMATTER_DELIMITER = '---';
 const FRONTMATTER_LINE      = /^(\w+):\s?(.*)$/;
 
+// Reverses quoteValue() in js/export.js: strips the outer quotes and unescapes \" and \\.
+// Files saved before escaping existed have raw inner quotes and no backslash escapes,
+// so they read back unchanged.
 function unquote(value) {
-  return value.length >= 2 && value.startsWith('"') && value.endsWith('"') ? value.slice(1, -1) : value;
+  if (!(value.length >= 2 && value.startsWith('"') && value.endsWith('"'))) return value;
+  return value.slice(1, -1).replace(/\\([\\"])/g, '$1');
 }
 
 // Inverse of exportPieceAsMarkdown. Returns null for anything that isn't a single

@@ -43,6 +43,19 @@ function parseTitleBody(content) {
   return { title: null, body: normalized };
 }
 
+// Every frontmatter field must stay on one line, or parseKrashenMarkdown() rejects the
+// whole block. The Topic field is a multi-line textarea, so whitespace runs (newlines
+// included) are collapsed to single spaces.
+function flattenValue(value) {
+  return String(value ?? '').replace(/\s+/g, ' ').trim();
+}
+
+// Escapes \ and " so the outer quotes delimit the value unambiguously; unquote() in
+// js/import.js reverses this.
+function quoteValue(value) {
+  return `"${flattenValue(value).replace(/[\\"]/g, '\\$&')}"`;
+}
+
 function pieceToMarkdown(entry) {
   const cefr    = entry.config?.cefrLevel ?? '';
   const dialect = entry.config?.targetDialect ?? '';
@@ -51,11 +64,11 @@ function pieceToMarkdown(entry) {
 
   const frontmatter = [
     '---',
-    `topic: "${entry.topic}"`,
-    `cefr: ${cefr}`,
-    `dialect: ${dialect}`,
-    `wordCount: ${entry.wordCount}`,
-    `date: "${entry.date}"`,
+    `topic: ${quoteValue(entry.topic)}`,
+    `cefr: ${flattenValue(cefr)}`,
+    `dialect: ${flattenValue(dialect)}`,
+    `wordCount: ${flattenValue(entry.wordCount)}`,
+    `date: ${quoteValue(entry.date)}`,
     '---',
   ].join('\n');
 

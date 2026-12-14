@@ -26,6 +26,22 @@ describe('exportPieceAsMarkdown', () => {
     expect(md).toContain('topic: "los volcanes"');
   });
 
+  it('flattens a multi-line topic onto one frontmatter line', () => {
+    const md = exportPieceAsMarkdown(makeEntry({ topic: 'los\nvolcanes\r\n  de México' }));
+    expect(md).toContain('topic: "los volcanes de México"\n');
+  });
+
+  it('escapes double quotes and backslashes in the topic', () => {
+    const md = exportPieceAsMarkdown(makeEntry({ topic: 'say "hi" \\ bye' }));
+    expect(md).toContain('topic: "say \\"hi\\" \\\\ bye"\n');
+  });
+
+  it('keeps every frontmatter field on a single line', () => {
+    const md = exportPieceAsMarkdown(makeEntry({ topic: 'a\nb', date: '1/2/2026\n' }));
+    const frontmatter = md.split('\n---\n')[0].split('\n').slice(1);
+    expect(frontmatter.every(line => /^\w+: /.test(line))).toBe(true);
+  });
+
   it('includes cefr in frontmatter', () => {
     const md = exportPieceAsMarkdown(makeEntry());
     expect(md).toContain('cefr: A2');

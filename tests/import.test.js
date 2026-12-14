@@ -109,4 +109,32 @@ describe('parseKrashenMarkdown', () => {
   it('returns null for non-string input', () => {
     expect(parseKrashenMarkdown(null)).toBeNull();
   });
+
+  describe('frontmatter values that need escaping', () => {
+    const roundTripTopic = topic =>
+      parseKrashenMarkdown(exportPieceAsMarkdown({ ...entry, topic }))?.meta.topic;
+
+    it('round-trips a topic typed on several lines, flattened to one line', () => {
+      expect(roundTripTopic('Rueda:\nsegunda línea\r\n  tercera')).toBe('Rueda: segunda línea tercera');
+    });
+
+    it('round-trips a topic containing double quotes', () => {
+      expect(roundTripTopic('say "hi" to Ana')).toBe('say "hi" to Ana');
+    });
+
+    it('round-trips a topic containing backslashes', () => {
+      expect(roundTripTopic('C:\\notas\\"uno"')).toBe('C:\\notas\\"uno"');
+    });
+
+    it('keeps the body and title intact when the topic needs escaping', () => {
+      const parsed = parseKrashenMarkdown(exportPieceAsMarkdown({ ...entry, topic: 'a\n"b"' }));
+      expect(parsed.title).toBe('Una prueba sencilla');
+      expect(parsed.body).toBe('Ayer, Laura tuvo una prueba.\n\nLlegó temprano.');
+    });
+
+    it('still reads files saved before escaping existed (raw inner quotes)', () => {
+      const legacy = '---\ntopic: "say "hi""\ncefr: A2\ndialect: Neutral\nwordCount: 3\ndate: "11/1/2026"\n---\n\n# T\n\nTexto.';
+      expect(parseKrashenMarkdown(legacy).meta.topic).toBe('say "hi"');
+    });
+  });
 });

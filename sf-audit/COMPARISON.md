@@ -765,7 +765,8 @@ Each DIFF row in the crosswalk has exactly one entry here, in crosswalk order. D
 > **Reader or engineering impact** — Silent loss of metadata on round trip, plus junk at the top of the reading. Likely whenever a topic is typed on two lines.
 > **Decision** — Adopt. In `pieceToMarkdown`, collapse whitespace runs in every value to single spaces and escape `"` as `\"`. Have `unquote` reverse the escaping.
 > **Verification** — Import/export round-trip tests: a topic with `\n` and with `"`; assert `parseKrashenMarkdown(exportPieceAsMarkdown(e)).meta.topic` equals the flattened topic.
-> **Jeff's decision** — [ ] Keep local  [ ] Adopt  [ ] Adapt  [ ] Test  [ ] Defer
+> **Status** — Fixed 2026-12-14 on `fix/md-frontmatter-escaping`.
+> **Jeff's decision** — [ ] Keep local  [x] Adopt  [ ] Adapt  [ ] Test  [ ] Defer
 
 <a id="d-026"></a>
 > **D-026 · Title duplication**
