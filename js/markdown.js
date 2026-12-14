@@ -18,6 +18,24 @@ export function inlineMarkdown(text) {
     .replace(/\*(.+?)\*/g, '<em>$1</em>');
 }
 
+// Safety net for dialogue that a model wrote with a leading hyphen ("- Hola —dijo Ana.")
+// instead of the target language's own punctuation. The prompt asks for the proper form;
+// this only stops such a block rendering as a bulleted list (sf-audit D-029). A hyphen
+// block is treated as dialogue when:
+//   - it is a single line (a one-item bullet list in generated prose is never intended,
+//     and models often put each turn in its own block);
+//   - any line has a dialogue tag: a dash glued to a letter (" —dijo", " –dijo", " -dijo"),
+//     which a spaced annotation ("Madrid — la capital") or a number ("-5") is not; or
+//   - any line opens with ¿ or ¡, which in a story almost always starts a spoken turn.
+// Quote marks are not a signal: a list of quoted sayings is still a list.
+const DIALOGUE_TAG    = /\s[—–-]\p{L}/u;
+const OPENS_UTTERANCE = /^[¿¡]/;
+
+function looksLikeDialogue(items) {
+  return items.length === 1
+      || items.some(item => DIALOGUE_TAG.test(item) || OPENS_UTTERANCE.test(item));
+}
+
 // Renders one blank-line-separated block as a heading, rule, list or paragraph.
 export function renderBlock(block) {
   const trimmed = block.trim();
@@ -33,6 +51,13 @@ export function renderBlock(block) {
   if (/^[-*_]{3,}$/.test(trimmed)) return '<hr>';
 
   const lines = block.split('\n').filter(l => l.trim());
+  if (lines.length > 0 && lines.every(l => /^-\s/.test(l.trim()))) {
+    const items = lines.map(l => l.trim().slice(2).trim());
+    if (looksLikeDialogue(items)) {
+      // One paragraph per speaker turn, keeping the hyphen as the model wrote it.
+      return lines.map(l => `<p>${inlineMarkdown(l.trim())}</p>`).join('');
+    }
+  }
   if (lines.length > 0 && lines.every(l => /^[-*+]\s/.test(l.trim()))) {
     const items = lines.map(l => `<li>${inlineMarkdown(l.trim().slice(2).trim())}</li>`).join('');
     return `<ul>${items}</ul>`;

@@ -29,6 +29,20 @@ const NARRATIVE_PERSON_LABELS = {
   '3rd': 'third person',
 };
 
+// Formats that mark turns with labels (Speaker A:, Q:/A:) rather than prose dialogue.
+const LABELLED_TURN_FORMATS = new Set(['Crosstalk script', 'Q&A']);
+
+// sf-audit D-029 / D-036: name no specific mark, since the convention differs by language
+// (dash in Spanish, quotation marks in English or German). Ask for the target language's own.
+function dialogueRule(config) {
+  const noHyphen = 'Never start a line of dialogue with a hyphen (-).';
+  if (LABELLED_TURN_FORMATS.has(config.outputFormat)) {
+    return `- Keep the speaker labels this format uses for each turn. ${noHyphen}`;
+  }
+  return `- If there is dialogue, use the dialogue punctuation of printed ${config.targetLanguage} fiction, ` +
+    `one speaker turn per paragraph. ${noHyphen}`;
+}
+
 export function buildSystemPrompt(config) {
   const parts = [];
 
@@ -83,7 +97,8 @@ export function buildSystemPrompt(config) {
     `## Output Requirements\n` +
     `- Produce natural, engaging content calibrated to the level above.\n` +
     `- Do not include translations, glosses, or explanatory notes.\n` +
-    `- Preserve paragraph structure and punctuation appropriate to ${config.targetLanguage}.`
+    `- Preserve paragraph structure and punctuation appropriate to ${config.targetLanguage}.\n` +
+    dialogueRule(config)
   );
 
   return parts.join('\n\n');

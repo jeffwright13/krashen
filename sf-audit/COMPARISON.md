@@ -812,7 +812,8 @@ Each DIFF row in the crosswalk has exactly one entry here, in crosswalk order. D
 > **Reader or engineering impact** — Bullets in a story break immersion and look like a worksheet. Frequency depends on whether models use the raya (—) or a hyphen-minus for dialogue. Unknown, plausibly occasional.
 > **Decision** — Adopt both halves. (1) Prompt: require the raya for dialogue (D-036). (2) Renderer: treat a would-be list block as paragraphs when its items contain a dialogue tag (` —`) or begin with `¿`/`¡`. This is a narrow heuristic; keep real lists working.
 > **Verification** — Display tests: the T08 dialogue block → `<p>`s; `- leche\n- pan` → `<ul>` unchanged.
-> **Jeff's decision** — [ ] Keep local  [ ] Adopt  [ ] Adapt  [ ] Test  [ ] Defer
+> **Status** — Fixed 2026-12-14 on `fix/dialogue-not-bullets`: renderer safety net in `js/markdown.js` keeps the hyphen as written but renders dialogue as paragraphs; the prompt half is D-036.
+> **Jeff's decision** — [ ] Keep local  [x] Adopt  [ ] Adapt  [ ] Test  [ ] Defer
 
 <a id="d-030"></a>
 > **D-030 · Unsupported markup**
@@ -889,7 +890,8 @@ Each DIFF row in the crosswalk has exactly one entry here, in crosswalk order. D
 > **Reader or engineering impact** — Mixed English quotes or hyphen bullets. The dialogue convention is itself learnable input.
 > **Decision** — Adopt: "Mark dialogue with the raya (—), one speaker turn per paragraph, as in printed Spanish books." Gate the sentence to Spanish (D-046).
 > **Verification** — A prompt test. Human check that the raya is present.
-> **Jeff's decision** — [ ] Keep local  [ ] Adopt  [ ] Adapt  [ ] Test  [ ] Defer
+> **Status** — Fixed 2026-12-14 on `fix/dialogue-not-bullets`, adapted: the rule names the target language's printed-fiction convention instead of the raya, so it fits every language without a Spanish gate (D-046 not needed for this sentence), and it forbids a leading hyphen.
+> **Jeff's decision** — [ ] Keep local  [ ] Adopt  [x] Adapt  [ ] Test  [ ] Defer
 
 <a id="d-037"></a>
 > **D-037 · In-reader lookup**
