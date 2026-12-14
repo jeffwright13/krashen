@@ -81,7 +81,7 @@ Item 3 touches four or more files. Under the repository's CLAUDE.md that needs a
 |---|---|---|---|---|---|---|
 | B1 | Escape and flatten front-matter values (multi-line topic breaks `.md` re-import, Observed) | D-025 | `js/export.js:46–64`, `js/import.js:37–39` | S | Real data-loss bug; trivial fix | High |
 | B2 | Validate length 50–3000 in `validateConfig` | D-014 | `js/config.js` | S | Prevents negative or unreachable requests | High |
-| B3 | Title instruction names the target language; tolerate `# `/preamble on line 1 | D-021, D-002, S-27 | `js/prompt.js:125`, `js/app.js:90–91`, `js/display.js:114–121` | S | English or lost titles | Medium |
+| B3 | Title instruction names the target language; tolerate `# `/preamble on line 1. First switch `js/app.js:90–91` and `js/apgWebExport.js:79` to `splitTitleBody` (`js/markdown.js`, PR #6 review), so the looser rule applies everywhere | D-021, D-002, S-27 | `js/prompt.js:125`, `js/app.js:90–91`, `js/display.js:114–121` | S | English or lost titles | Medium |
 | B4 | Delimit topic material; "entire piece including title in {targetLanguage}"; label learner notes | G-09 | `js/prompt.js:78–80, 104, 125` | S | T10-type injection; low risk for a single user | Medium |
 | B5 | Send SPEC's format descriptions for Dialogue, Q&A and Crosstalk | L-04, D-013 | `js/prompt.js:92–94`; fix `docs/SPEC.md:36–37` drift | S | The model currently gets only the label | Medium |
 | B6 | Above-level word allowance plus optional natural recycling: experiment | D-047, S-19, G-04 | `js/prompt.js:42–44` | S | Could erode the cap; evaluate per §6 | Low |
