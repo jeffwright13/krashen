@@ -789,7 +789,8 @@ Each DIFF row in the crosswalk has exactly one entry here, in crosswalk order. D
 > **Reader or engineering impact** — A stray `#` in occasional articles. Low to medium frequency for longer articles.
 > **Decision** — Adopt. Render `# ` as `<h2>` in the body, since the title is already `<h1>`. Apply the same change in the duplicated `js/export.js` renderer (see D-058).
 > **Verification** — Display and export tests: `# X` → `<h2>X</h2>`.
-> **Jeff's decision** — [ ] Keep local  [ ] Adopt  [ ] Adapt  [ ] Test  [ ] Defer
+> **Status** — Fixed 2026-12-14 on `fix/render-level1-headings`: `# X` → `<h2>X</h2>` in `js/markdown.js` (reader and HTML export); the apg-web export strips `# ` too.
+> **Jeff's decision** — [ ] Keep local  [x] Adopt  [ ] Adapt  [ ] Test  [ ] Defer
 
 <a id="d-028"></a>
 > **D-028 · Paragraph boundaries**

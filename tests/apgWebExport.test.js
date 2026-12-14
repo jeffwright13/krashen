@@ -97,6 +97,15 @@ describe('buildApgWebExport()', () => {
     expect(out).not.toContain('###');
   });
 
+  it('narrates a level-1 # heading in the body without the hash marker', () => {
+    const out = buildApgWebExport(
+      entryWithContent('## T\n\n# Capítulo dos\n\nTexto del cuerpo.'),
+      'B1'
+    );
+    expect(out).toContain('Capítulo dos;');
+    expect(out).not.toContain('#');
+  });
+
   it('drops horizontal-rule blocks entirely (no narration content)', () => {
     const out = buildApgWebExport(
       entryWithContent('## T\n\nAntes.\n\n---\n\nDespués.'),
