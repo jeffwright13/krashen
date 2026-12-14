@@ -1,4 +1,4 @@
-import { validateConfig, parseOutputLength, DEFAULT_CONFIG } from './config.js';
+import { validateConfig, parseOutputLength, DEFAULT_CONFIG, DEFAULT_MODELS } from './config.js';
 import { buildSystemPrompt, buildUserPrompt, buildDefinePrompt, parseDefineResponse } from './prompt.js';
 import { generateContent, testApiKey } from './llm.js';
 import { getApiKey, setApiKey, getModel, setModel, getSettings, setSettings } from './storage.js';
@@ -112,9 +112,6 @@ async function handleGenerate(e) {
 const KEY_PLACEHOLDERS = {
   claude: 'sk-ant-…', openai: 'sk-…', google: 'AIza…',
 };
-const MODEL_PLACEHOLDERS = {
-  claude: 'claude-opus-4-8', openai: 'gpt-6-luna', google: 'gemini-2.5-flash',
-};
 
 function initProviderSection() {
   const keyEl      = document.getElementById('api-key');
@@ -127,7 +124,7 @@ function initProviderSection() {
     keyEl.value         = getApiKey(p);
     keyEl.placeholder   = KEY_PLACEHOLDERS[p]   ?? '';
     modelEl.value       = getModel(p);
-    modelEl.placeholder = MODEL_PLACEHOLDERS[p] ?? '';
+    modelEl.placeholder = DEFAULT_MODELS[p] ?? '';
     testStatus.hidden   = true;
     keyEl.type          = 'password';
     if (toggleBtn) toggleBtn.textContent = 'Show';

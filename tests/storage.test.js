@@ -6,6 +6,7 @@ import {
   getSettings, setSettings,
   getHistory, appendHistory,
 } from '../js/storage.js';
+import { DEFAULT_MODELS } from '../js/config.js';
 
 beforeEach(() => {
   localStorage.clear();
@@ -90,6 +91,10 @@ describe('history', () => {
 });
 
 describe('models', () => {
+  it('uses DEFAULT_MODELS as the storage defaults', () => {
+    expect(getSettings().models).toEqual(DEFAULT_MODELS);
+  });
+
   it('returns default model for claude', () => {
     expect(getModel('claude')).toBe('claude-opus-4-8');
   });

@@ -122,7 +122,7 @@ Above the tab bar: a small "Profile" label, then the active profile name + cumul
 
 ### 4.3 Provider and API credentials (Configure → Provider section)
 
-The Provider accordion section contains: provider selector (`#provider`), API key (`#api-key`), model override (`#api-model`), and a Test button. Changing the provider select loads the stored key and model for that provider. Keys and models are stored globally in `krashen_settings` (not per-profile) and saved on blur.
+The Provider accordion section contains: provider selector (`#provider`), API key (`#api-key`), model override (`#api-model`), and a Test button. Changing the provider select loads the stored key and model for that provider. Keys and models are stored globally in `krashen_settings` (not per-profile) and saved on blur. Leaving the model override blank uses the provider default from `DEFAULT_MODELS` in `js/config.js`, which is the single source shared by generation fallbacks, storage defaults, and placeholder text.
 
 ### 4.4 Global display settings (Settings modal)
 

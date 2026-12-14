@@ -4,6 +4,12 @@ _Append-only. One entry per meaningful architectural or design choice. Format: d
 
 ---
 
+## 2026-12-14 — Default provider models centralized in DEFAULT_MODELS
+**Decision:** `js/config.js` exports `DEFAULT_MODELS` as the single source of truth for provider defaults. `js/llm.js` uses it for blank-model generation fallbacks, `js/storage.js` uses it for stored settings defaults, and `js/app.js` uses it for the model-field placeholders; the duplicate constants and maps were removed.
+**Rationale:** The Claude fallback had drifted to `claude-opus-4-5` while the rest of the app assumed `claude-opus-4-8`. Centralizing the values prevents the request path, stored defaults, and UI placeholders from disagreeing again. `js/config.js` already holds shared defaults and imports nothing, so it can be used by all three modules without an import cycle. The `index.html` model-field tooltip examples were checked and remain accurate.
+
+---
+
 ## 2026-10-15 — HTML export follows the reader's OS light/dark appearance, CSS only
 **Decision:** `exportPieceAsHTML()` (`js/export.js`) now declares `color-scheme: light dark`, gives `body` an explicit light background, and adds a `@media (prefers-color-scheme: dark)` block using Pico v2's dark palette (`#13171f` background, `#c2c7d0` text, `#7b8495` muted, `#202632` border), taken from the CDN stylesheet rather than guessed. The file stays free of JavaScript.  
 **Rationale:** An export saved during the day and opened at night was always bright white. The app's own theme code can't be reused: `applyTheme()` only sets `data-theme`, and the colors come from Pico, which the standalone export doesn't load. Two alternatives were rejected. (1) Fixing the export to the app's theme at export time is backwards for this case, since a daytime export would stay light. (2) An in-file light/dark/system toggle needs inline JS and somewhere to remember the reader's choice, and `localStorage` behaves inconsistently across browsers for files opened from disk. The accepted limitation is that a reader whose OS stays in light mode at night still gets a light page.  

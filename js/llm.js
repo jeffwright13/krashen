@@ -1,6 +1,4 @@
-const CLAUDE_MODEL = 'claude-opus-4-5';
-const OPENAI_MODEL = 'gpt-6-luna';
-const GOOGLE_MODEL = 'gemini-2.5-flash';
+import { DEFAULT_MODELS } from './config.js';
 
 // Previously max_tokens was hardcoded to 2048 on the Claude path (and left
 // unset entirely for OpenAI/Google), which silently truncated any request for
@@ -118,9 +116,9 @@ async function callGoogle(prompts, apiKey, model, temperature, targetWordCount) 
 
 export async function generateContent(prompts, provider, apiKey, model, temperature, targetWordCount) {
   switch (provider) {
-    case 'claude': return callClaude(prompts, apiKey, model ?? CLAUDE_MODEL, temperature, targetWordCount);
-    case 'openai': return callOpenAI(prompts, apiKey, model ?? OPENAI_MODEL, temperature, targetWordCount);
-    case 'google': return callGoogle(prompts, apiKey, model ?? GOOGLE_MODEL, temperature, targetWordCount);
+    case 'claude': return callClaude(prompts, apiKey, model ?? DEFAULT_MODELS.claude, temperature, targetWordCount);
+    case 'openai': return callOpenAI(prompts, apiKey, model ?? DEFAULT_MODELS.openai, temperature, targetWordCount);
+    case 'google': return callGoogle(prompts, apiKey, model ?? DEFAULT_MODELS.google, temperature, targetWordCount);
     default: throw new Error(`Unknown provider: "${provider}"`);
   }
 }
