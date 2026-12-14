@@ -26,6 +26,9 @@ export function renderBlock(block) {
   if (trimmed.startsWith('#### ')) return `<h4>${inlineMarkdown(trimmed.slice(5).trim())}</h4>`;
   if (trimmed.startsWith('### '))  return `<h3>${inlineMarkdown(trimmed.slice(4).trim())}</h3>`;
   if (trimmed.startsWith('## '))   return `<h2>${inlineMarkdown(trimmed.slice(3).trim())}</h2>`;
+  // A level-1 heading in the body is a chapter or section heading; the piece title is
+  // already the page's <h1>, so it renders one level down (sf-audit D-027).
+  if (trimmed.startsWith('# '))    return `<h2>${inlineMarkdown(trimmed.slice(2).trim())}</h2>`;
 
   if (/^[-*_]{3,}$/.test(trimmed)) return '<hr>';
 

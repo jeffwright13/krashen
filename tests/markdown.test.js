@@ -46,6 +46,24 @@ describe('renderBlock', () => {
     expect(renderBlock('#### Tres')).toBe('<h4>Tres</h4>');
   });
 
+  // D-027: the title is the page's <h1>, so a level-1 heading in the body becomes <h2>.
+  it('renders a # heading in the body as <h2>', () => {
+    expect(renderBlock('# Capítulo 2')).toBe('<h2>Capítulo 2</h2>');
+  });
+
+  it('renders inline markdown and escapes HTML in a # heading', () => {
+    expect(renderBlock('# El *perro* & <gato>')).toBe('<h2>El <em>perro</em> &amp; &lt;gato&gt;</h2>');
+  });
+
+  it('leaves # without a following space as paragraph text', () => {
+    expect(renderBlock('#hashtag')).toBe('<p>#hashtag</p>');
+    expect(renderBlock('#1 en ventas')).toBe('<p>#1 en ventas</p>');
+  });
+
+  it('leaves ##### (level 5+) as paragraph text, as before', () => {
+    expect(renderBlock('##### Cinco')).toBe('<p>##### Cinco</p>');
+  });
+
   it('renders inline markdown inside headings', () => {
     expect(renderBlock('## El *perro*')).toBe('<h2>El <em>perro</em></h2>');
   });
@@ -137,6 +155,8 @@ describe('reader and HTML export parity', () => {
     '',
     '---',
     '',
+    '# Capítulo dos',
+    '',
     '#### Fin & <despedida>',
     '',
     'Una línea\npartida en dos.',
@@ -172,7 +192,7 @@ describe('reader and HTML export parity', () => {
     const exportBody = bodyElements(exportRoot)
       .filter(html => !html.startsWith('<div class="meta"'));
 
-    expect(reader.length).toBe(7);
+    expect(reader.length).toBe(8);
     expect(exportBody).toEqual(reader);
   });
 

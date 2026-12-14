@@ -48,8 +48,8 @@ function blockToSentences(block) {
   if (!trimmed) return [];
   if (/^[-*_]{3,}$/.test(trimmed)) return []; // horizontal rule — no narration content
 
-  if (/^#{2,4}\s/.test(trimmed)) {
-    const headingText = trimmed.replace(/^#{2,4}\s+/, '').trim();
+  if (/^#{1,4}\s/.test(trimmed)) {
+    const headingText = trimmed.replace(/^#{1,4}\s+/, '').trim();
     return splitSentences(stripInlineMarkdown(headingText));
   }
 
