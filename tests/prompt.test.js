@@ -29,6 +29,23 @@ describe('buildSystemPrompt', () => {
     expect(buildSystemPrompt(base())).toContain('Spanish');
   });
 
+  // D-029 / D-036: dialogue punctuation follows the target language, never a leading hyphen.
+  it('asks for the target language\'s own dialogue punctuation', () => {
+    const prompt = buildSystemPrompt(base());
+    expect(prompt).toContain('dialogue punctuation of printed Spanish fiction');
+    expect(prompt).toContain('one speaker turn per paragraph');
+  });
+
+  it('forbids starting a line of dialogue with a hyphen', () => {
+    expect(buildSystemPrompt(base())).toMatch(/never start a line of dialogue with a hyphen/i);
+  });
+
+  it('names the actual target language in the dialogue rule, not Spanish', () => {
+    const prompt = buildSystemPrompt({ ...base(), targetLanguage: 'German' });
+    expect(prompt).toContain('dialogue punctuation of printed German fiction');
+    expect(prompt).not.toContain('printed Spanish');
+  });
+
   it('includes dialect', () => {
     expect(buildSystemPrompt(base())).toContain('Mexican');
   });

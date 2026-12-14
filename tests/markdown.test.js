@@ -79,6 +79,47 @@ describe('renderBlock', () => {
       .toBe('<ul><li>leche</li><li>pan</li><li>huevos</li></ul>');
   });
 
+  // D-029: hyphen-led dialogue must not render as a bulleted list.
+  describe('hyphen-led dialogue (safety net)', () => {
+    it('renders lines with a dialogue tag as paragraphs, keeping the hyphen', () => {
+      expect(renderBlock('- Hola —dijo Ana.\n- ¿Qué pasa? —preguntó Luis.'))
+        .toBe('<p>- Hola —dijo Ana.</p><p>- ¿Qué pasa? —preguntó Luis.</p>');
+    });
+
+    it('treats the block as dialogue if any line has a dialogue tag', () => {
+      expect(renderBlock('- Hola —dijo Ana.\n- Hola, Ana.'))
+        .toBe('<p>- Hola —dijo Ana.</p><p>- Hola, Ana.</p>');
+    });
+
+    it('renders a block whose lines all open with ¿ ¡ or a quote mark as paragraphs', () => {
+      expect(renderBlock('- ¿Vienes?\n- ¡Claro!')).toBe('<p>- ¿Vienes?</p><p>- ¡Claro!</p>');
+      expect(renderBlock('- «Vamos».\n- «No».')).toBe('<p>- «Vamos».</p><p>- «No».</p>');
+    });
+
+    it('renders a single hyphen-led question as a paragraph, not a one-item list', () => {
+      expect(renderBlock('- ¿Qué?')).toBe('<p>- ¿Qué?</p>');
+    });
+
+    it('still applies inline markdown and escaping', () => {
+      expect(renderBlock('- **Hola** <tú> —dijo Ana.'))
+        .toBe('<p>- <strong>Hola</strong> &lt;tú&gt; —dijo Ana.</p>');
+    });
+
+    it('keeps an ordinary list as a list', () => {
+      expect(renderBlock('- leche\n- pan')).toBe('<ul><li>leche</li><li>pan</li></ul>');
+    });
+
+    it('keeps a list using a spaced dash ( — ) as a list', () => {
+      expect(renderBlock('- Madrid — la capital\n- Lima — otra capital'))
+        .toBe('<ul><li>Madrid — la capital</li><li>Lima — otra capital</li></ul>');
+    });
+
+    it('keeps a list where only some items open with ¿ or ¡ as a list', () => {
+      expect(renderBlock('- ¿Por qué?\n- pan'))
+        .toBe('<ul><li>¿Por qué?</li><li>pan</li></ul>');
+    });
+  });
+
   it('renders a block of numbered lines as <ol>', () => {
     expect(renderBlock('1. uno\n2. dos')).toBe('<ol><li>uno</li><li>dos</li></ol>');
   });

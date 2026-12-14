@@ -18,6 +18,20 @@ export function inlineMarkdown(text) {
     .replace(/\*(.+?)\*/g, '<em>$1</em>');
 }
 
+// Safety net for dialogue that a model wrote with a leading hyphen ("- Hola —dijo Ana.")
+// instead of the target language's own punctuation. The prompt asks for the proper form;
+// this only stops such a block rendering as a bulleted list (sf-audit D-029). Deliberately
+// narrow: a dialogue tag is a dash glued to the next word (" —dijo", " –preguntó"), which a
+// spaced list annotation ("Madrid — la capital") is not; otherwise every line must open
+// like an utterance (¿ ¡ « " “ „). Ordinary lists keep rendering as <ul>.
+const DIALOGUE_TAG    = /\s[—–]\S/;
+const OPENS_UTTERANCE = /^[¿¡«"“„]/;
+
+function looksLikeDialogue(items) {
+  return items.some(item => DIALOGUE_TAG.test(item))
+      || items.every(item => OPENS_UTTERANCE.test(item));
+}
+
 // Renders one blank-line-separated block as a heading, rule, list or paragraph.
 export function renderBlock(block) {
   const trimmed = block.trim();
@@ -33,6 +47,13 @@ export function renderBlock(block) {
   if (/^[-*_]{3,}$/.test(trimmed)) return '<hr>';
 
   const lines = block.split('\n').filter(l => l.trim());
+  if (lines.length > 0 && lines.every(l => /^-\s/.test(l.trim()))) {
+    const items = lines.map(l => l.trim().slice(2).trim());
+    if (looksLikeDialogue(items)) {
+      // One paragraph per speaker turn, keeping the hyphen as the model wrote it.
+      return lines.map(l => `<p>${inlineMarkdown(l.trim())}</p>`).join('');
+    }
+  }
   if (lines.length > 0 && lines.every(l => /^[-*+]\s/.test(l.trim()))) {
     const items = lines.map(l => `<li>${inlineMarkdown(l.trim().slice(2).trim())}</li>`).join('');
     return `<ul>${items}</ul>`;

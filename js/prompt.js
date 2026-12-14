@@ -83,7 +83,9 @@ export function buildSystemPrompt(config) {
     `## Output Requirements\n` +
     `- Produce natural, engaging content calibrated to the level above.\n` +
     `- Do not include translations, glosses, or explanatory notes.\n` +
-    `- Preserve paragraph structure and punctuation appropriate to ${config.targetLanguage}.`
+    `- Preserve paragraph structure and punctuation appropriate to ${config.targetLanguage}.\n` +
+    `- If there is dialogue, use the dialogue punctuation of printed ${config.targetLanguage} fiction, ` +
+    `one speaker turn per paragraph. Never start a line of dialogue with a hyphen (-).`
   );
 
   return parts.join('\n\n');
