@@ -100,6 +100,6 @@ does not merge with `hablar`.
 
 ### Define cache key ignores language settings
 
-`js/defineCache.js` keys results on (selection, context) only, not on the target or native
-language. This is harmless with one language pair. It would matter if the lemma or
+`js/defineCache.js` keys results on (pieceId, selection, context), not on the target or native
+language, so changing either language while the same piece is displayed reuses the cached result. This is harmless with one language pair. It would matter if the lemma or
 translation format changes per language.
