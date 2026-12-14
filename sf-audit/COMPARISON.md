@@ -644,7 +644,8 @@ Each DIFF row in the crosswalk has exactly one entry here, in crosswalk order. D
 > **Reader or engineering impact** — The free number suits single-sitting CI reading, so keep it. Missing validation allows nonsense or unreachable requests. Low frequency.
 > **Decision** — Keep the free number. Add validation for an integer between 50 and 3000 in `validateConfig` (a deterministic check, not prose).
 > **Verification** — Config tests: 49 and 3001 rejected, 50 and 3000 accepted, "abc" handled.
-> **Jeff's decision** — [ ] Keep local  [ ] Adopt  [ ] Adapt  [ ] Test  [ ] Defer
+> **Status** — Fixed 2026-12-14 on `fix/length-validation`: reject (not clamp), digits only, field stays text.
+> **Jeff's decision** — [x] Keep local  [ ] Adopt  [ ] Adapt  [ ] Test  [ ] Defer
 
 <a id="d-015"></a>
 > **D-015 · Promised total**

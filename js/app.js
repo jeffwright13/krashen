@@ -1,4 +1,4 @@
-import { validateConfig, DEFAULT_CONFIG } from './config.js';
+import { validateConfig, parseOutputLength, DEFAULT_CONFIG } from './config.js';
 import { buildSystemPrompt, buildUserPrompt, buildDefinePrompt, parseDefineResponse } from './prompt.js';
 import { generateContent, testApiKey } from './llm.js';
 import { getApiKey, setApiKey, getModel, setModel, getSettings, setSettings } from './storage.js';
@@ -48,7 +48,7 @@ function readConfig() {
     excludeWords:          document.getElementById('exclude-words').value.trim(),
     topic:                 document.getElementById('topic').value.trim(),
     outputFormat:          document.getElementById('output-format').value,
-    outputLength:          parseInt(document.getElementById('output-length').value, 10) || 700,
+    outputLength:          parseOutputLength(document.getElementById('output-length').value),
     narrativePerson:       document.getElementById('narrative-person').value,
   };
 }
