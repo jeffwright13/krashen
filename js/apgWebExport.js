@@ -41,7 +41,7 @@ function splitSentences(text) {
     .filter(Boolean);
 }
 
-// Mirrors js/export.js's renderBlock() block-type detection, but returns
+// Mirrors js/markdown.js's renderBlock() block-type detection, but returns
 // narratable plain-text sentences instead of HTML.
 function blockToSentences(block) {
   const trimmed = block.trim();

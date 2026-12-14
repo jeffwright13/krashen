@@ -94,7 +94,7 @@ The app assembles configured parameters into a structured LLM prompt. This is th
 - Paragraph structure preserved from LLM output
 - Metadata shown: CEFR level, approximate word count, topic, date generated
 - LLM response opens with a `## Title` line; rendered as a heading above the body
-- **Content is stored and rendered as lightweight markdown, not plain text.** Beyond the mandated `## Title` line, nothing stops the LLM from producing `**bold**`, `*italic*`, headings, or bullet/numbered lists in the body, and `renderBlock()` (duplicated in `js/display.js` and `js/export.js`) parses those constructs rather than treating them as literal characters. Any code that needs *plain* narratable text from `entry.content` — e.g. `js/apgWebExport.js` — must strip this markdown back out first; it cannot assume the stored string is already plain prose.
+- **Content is stored and rendered as lightweight markdown, not plain text.** Beyond the mandated `## Title` line, nothing stops the LLM from producing `**bold**`, `*italic*`, headings, or bullet/numbered lists in the body, and `renderBlock()` (in `js/markdown.js`, shared by the reader in `js/display.js` and the HTML export in `js/export.js`) parses those constructs rather than treating them as literal characters. Any code that needs *plain* narratable text from `entry.content` — e.g. `js/apgWebExport.js` — must strip this markdown back out first; it cannot assume the stored string is already plain prose.
 - Font size control: Small / Medium / Large applied to the reading panel
 - Fullscreen mode: collapses the config panel to give full viewport to reading; Esc to restore
 - Column width: user-configurable max-width (default 70 ch); can be disabled for full-width layout
