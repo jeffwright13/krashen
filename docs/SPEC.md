@@ -36,7 +36,7 @@ The core of Krashen is a structured prompt template that a user fills out to spe
 | Fiction / nonfiction | Select | |
 | General area | Science/math, Technology, History, Culture, Arts/Music, Nature, Daily life, Other | |
 | Topic | Free text | e.g. "a dog and a boy exploring a forest" |
-| Output length | Free-text number field (default 700); accepts any value 50–3000 | |
+| Output length | Free-text number field (default 700); plain digits only, 50–3000 | Anything else (`1,500`, `12abc`, blank, out of range) is rejected by `validateConfig()` with an error message rather than silently replaced |
 | Narrative person | 1st / 2nd / 3rd | 2nd person (tú) can feel more immersive |
 | Output format | Single story, Dialogue only, Q&A, Crosstalk script | See format descriptions below |
 

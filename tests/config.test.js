@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { validateConfig, DEFAULT_CONFIG, CEFR_LEVELS, WORD_CAPS, PROVIDERS } from '../js/config.js';
+import {
+  validateConfig, parseOutputLength, DEFAULT_CONFIG, CEFR_LEVELS, WORD_CAPS, PROVIDERS,
+  OUTPUT_LENGTH_MIN, OUTPUT_LENGTH_MAX,
+} from '../js/config.js';
 
 describe('DEFAULT_CONFIG', () => {
   it('defaults targetLanguage to Spanish', () => {
@@ -87,5 +90,47 @@ describe('validateConfig', () => {
   it('rejects negative sentenceLengthCeiling', () => {
     const result = validateConfig({ ...base(), sentenceLengthCeiling: -5 });
     expect(result.valid).toBe(false);
+  });
+});
+
+describe('parseOutputLength', () => {
+  it('parses plain digits', () => {
+    expect(parseOutputLength('700')).toBe(700);
+  });
+
+  it('ignores surrounding whitespace', () => {
+    expect(parseOutputLength('  1500 ')).toBe(1500);
+  });
+
+  it.each([
+    ['1,500'], ['1.500'], ['12abc'], ['abc'], ['-5'], ['+700'], ['7.5'], ['1 500'], [''], ['   '],
+  ])('returns NaN for %j (not plain digits)', raw => {
+    expect(parseOutputLength(raw)).toBeNaN();
+  });
+
+  it('returns NaN for non-string input', () => {
+    expect(parseOutputLength(undefined)).toBeNaN();
+  });
+});
+
+describe('validateConfig — output length', () => {
+  const base = () => ({ ...DEFAULT_CONFIG, topic: 'a dog explores a forest' });
+  const lengthErrors = outputLength =>
+    validateConfig({ ...base(), outputLength }).errors.filter(e => /length must be/i.test(e));
+
+  it('uses a 50–3000 range', () => {
+    expect([OUTPUT_LENGTH_MIN, OUTPUT_LENGTH_MAX]).toEqual([50, 3000]);
+  });
+
+  it.each([50, 700, 3000])('accepts %i', n => {
+    expect(lengthErrors(n)).toEqual([]);
+  });
+
+  it.each([49, 3001, 0, -5, NaN, 7.5])('rejects %s', n => {
+    expect(lengthErrors(n)).toHaveLength(1);
+  });
+
+  it('explains the allowed range in the message', () => {
+    expect(lengthErrors(NaN)[0]).toBe('length must be a whole number from 50 to 3000 (digits only)');
   });
 });

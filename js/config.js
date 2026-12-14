@@ -3,6 +3,19 @@ export const WORD_CAPS = [550, 1000, 2000, 3000, 5000, 7500];
 export const DIALECTS = ['Mexican', 'Rioplatense', 'Castilian', 'Central American', 'Neutral'];
 export const PROVIDERS = ['claude', 'openai', 'google'];
 
+// Requested piece length in words. 3000 is the documented practical ceiling (SPEC §1.3);
+// the output-token budget in js/llm.js caps out a little above it.
+export const OUTPUT_LENGTH_MIN = 50;
+export const OUTPUT_LENGTH_MAX = 3000;
+
+// Strict by design: only plain digits are accepted. parseInt() would read "1,500" as 1
+// and "12abc" as 12, silently turning a typo into a different request.
+export function parseOutputLength(raw) {
+  if (typeof raw !== 'string') return NaN;
+  const trimmed = raw.trim();
+  return /^\d+$/.test(trimmed) ? Number(trimmed) : NaN;
+}
+
 export const DEFAULT_CONFIG = {
   cefrLevel: 'A2',
   wordCap: 1000,
@@ -43,6 +56,11 @@ export function validateConfig(config) {
 
   if (!PROVIDERS.includes(config.provider)) {
     errors.push(`provider must be one of: ${PROVIDERS.join(', ')}`);
+  }
+
+  const length = config.outputLength;
+  if (!Number.isInteger(length) || length < OUTPUT_LENGTH_MIN || length > OUTPUT_LENGTH_MAX) {
+    errors.push(`length must be a whole number from ${OUTPUT_LENGTH_MIN} to ${OUTPUT_LENGTH_MAX} (digits only)`);
   }
 
   if (config.sentenceLengthCeiling !== null && config.sentenceLengthCeiling !== undefined) {
