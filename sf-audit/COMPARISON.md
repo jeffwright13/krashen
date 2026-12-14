@@ -17,7 +17,7 @@ Companion to [REPORT.md](REPORT.md). This file holds the request traces, the cro
 11. [Challenging the reference (§5 tensions)](#11-challenging-the-reference)
 12. [Reconciliation](#12-reconciliation)
 
-**Conventions.** `path:a–b` uses repository-relative paths and 1-based line numbers in the working tree as inspected on 2026-12-14. "SF n" is a line of Appendix A in `SimplyFluent-Audit.md`, counting from the first line inside the outer four-backtick fence as 1, blank lines included. Evidence labels: **Observed**, **Source**, **Declared**, **Inferred** and **Unknown**, as defined in the brief. Where a claim has both a mechanism and an outcome, they carry separate labels.
+**Conventions.** `path:a–b` uses repository-relative paths and 1-based line numbers in the working tree as inspected on 2026-12-14. "SF n" is a line of Appendix A in `sf-audit/SimplyFluent-Audit.md`, counting from the first line inside the outer four-backtick fence as 1, blank lines included. Evidence labels: **Observed**, **Source**, **Declared**, **Inferred** and **Unknown**, as defined in the brief. Where a claim has both a mechanism and an outcome, they carry separate labels.
 
 ---
 
