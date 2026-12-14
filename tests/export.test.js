@@ -26,6 +26,12 @@ describe('exportPieceAsMarkdown', () => {
     expect(md).toContain('topic: "los volcanes"');
   });
 
+  it('writes a missing topic as an empty string, not "undefined"', () => {
+    const md = exportPieceAsMarkdown(makeEntry({ topic: undefined }));
+    expect(md).toContain('topic: ""\n');
+    expect(md).not.toContain('undefined');
+  });
+
   it('flattens a multi-line topic onto one frontmatter line', () => {
     const md = exportPieceAsMarkdown(makeEntry({ topic: 'los\nvolcanes\r\n  de México' }));
     expect(md).toContain('topic: "los volcanes de México"\n');

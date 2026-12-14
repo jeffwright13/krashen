@@ -118,8 +118,8 @@
             <option value="Q&amp;A" title="Question-and-answer pairs, like an interview or FAQ — good for interrogative structures">Q&amp;A</option>
             <option value="Crosstalk script" title="Labelled two-speaker script (Speaker A / B) — designed to be read aloud by two people">Crosstalk script</option>
           </select>
-          <label for="output-length">Length (words)</label>
-          <input type="text" id="output-length" value="700"
+          <label for="output-length">Length (words) <span class="required" aria-hidden="true">*</span></label>
+          <input type="text" id="output-length" value="700" inputmode="numeric"
             placeholder="e.g. 700 (50–3000)"
             title="Approximate word count for the generated piece: a whole number from 50 to 3000, digits only (e.g. 1500, not 1,500). The LLM treats this as a target, not a hard limit.">
           <label for="narrative-person">Narrative person</label>
