@@ -6,7 +6,7 @@ _Append-only. One entry per meaningful architectural or design choice. Format: d
 
 ## 2026-12-14 — Default provider models centralized in DEFAULT_MODELS
 **Decision:** `js/config.js` exports `DEFAULT_MODELS` as the single source of truth for provider defaults. `js/llm.js` uses it for blank-model generation fallbacks, `js/storage.js` uses it for stored settings defaults, and `js/app.js` uses it for the model-field placeholders; the duplicate constants and maps were removed.
-**Rationale:** The Claude fallback had drifted to `claude-opus-4-5` while the rest of the app assumed `claude-opus-4-8`. Centralizing the values prevents the request path, stored defaults, and UI placeholders from disagreeing again. `js/config.js` already holds shared defaults and imports nothing, so it can be used by all three modules without an import cycle. The `index.html` model-field tooltip examples were checked and remain accurate.
+**Rationale:** The Claude fallback had drifted to `claude-opus-4-5` while the rest of the app assumed `claude-opus-4-8`. Centralizing the values prevents the request path, stored defaults, and UI placeholders from disagreeing again. `js/config.js` already holds shared defaults and imports nothing, so it can be used by all three modules without an import cycle. The `index.html` model-field tooltip examples were checked and remain accurate. This supersedes the 2026-05-26 decision to pin provider models as module-level constants in `js/llm.js`.
 
 ---
 
