@@ -2,6 +2,11 @@ export const CEFR_LEVELS = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 export const WORD_CAPS = [550, 1000, 2000, 3000, 5000, 7500];
 export const DIALECTS = ['Mexican', 'Rioplatense', 'Castilian', 'Central American', 'Neutral'];
 export const PROVIDERS = ['claude', 'openai', 'google'];
+export const DEFAULT_MODELS = {
+  claude: 'claude-opus-4-8',
+  openai: 'gpt-6-luna',
+  google: 'gemini-2.5-flash',
+};
 
 // Requested piece length in words. 3000 is the documented practical ceiling (SPEC §1.3);
 // the output-token budget in js/llm.js caps out a little above it.

@@ -1,3 +1,5 @@
+import { DEFAULT_MODELS } from './config.js';
+
 const KEYS = {
   settings: 'krashen_settings',
   history:  'krashen_history',
@@ -5,7 +7,7 @@ const KEYS = {
 
 const DEFAULT_SETTINGS = {
   apiKeys: { claude: '', openai: '', google: '' },
-  models:  { claude: 'claude-opus-4-8', openai: 'gpt-6-luna', google: 'gemini-2.5-flash' },
+  models:  { ...DEFAULT_MODELS },
   ui: { fontSize: 'medium', theme: 'system', maxWidth: true, maxWidthValue: 70 },
 };
 

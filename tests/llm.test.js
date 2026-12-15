@@ -119,6 +119,33 @@ describe('generateContent — provider validation', () => {
   });
 });
 
+describe('generateContent — default models', () => {
+  beforeEach(() => { vi.unstubAllGlobals(); });
+
+  it('Claude: sends claude-opus-4-8 when the model is blank', async () => {
+    const fetch = mockFetch(200, { content: [{ type: 'text', text: 'test' }] });
+    vi.stubGlobal('fetch', fetch);
+    await generateContent(mockPrompts, 'claude', 'sk-ant-key', undefined);
+    const body = JSON.parse(fetch.mock.calls[0][1].body);
+    expect(body.model).toBe('claude-opus-4-8');
+  });
+
+  it('OpenAI: sends gpt-6-luna when the model is blank', async () => {
+    const fetch = mockFetch(200, { choices: [{ message: { content: 'test' } }] });
+    vi.stubGlobal('fetch', fetch);
+    await generateContent(mockPrompts, 'openai', 'sk-openai-key', undefined);
+    const body = JSON.parse(fetch.mock.calls[0][1].body);
+    expect(body.model).toBe('gpt-6-luna');
+  });
+
+  it('Google: sends gemini-2.5-flash when the model is blank', async () => {
+    const fetch = mockFetch(200, { candidates: [{ content: { parts: [{ text: 'test' }] } }] });
+    vi.stubGlobal('fetch', fetch);
+    await generateContent(mockPrompts, 'google', 'google-api-key', undefined);
+    expect(fetch.mock.calls[0][0]).toContain('/models/gemini-2.5-flash:generateContent');
+  });
+});
+
 describe('generateContent — temperature passthrough', () => {
   beforeEach(() => { vi.unstubAllGlobals(); });
 
