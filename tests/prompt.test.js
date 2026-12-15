@@ -82,9 +82,31 @@ describe('buildSystemPrompt', () => {
     expect(buildSystemPrompt(config)).toContain('12');
   });
 
+  it('places the sentence length ceiling inside the Language and Level section', () => {
+    const prompt = buildSystemPrompt({ ...base(), sentenceLengthCeiling: 12 });
+    const sectionStart = prompt.indexOf('## Language and Level');
+    const sectionEnd = prompt.indexOf('\n\n## ', sectionStart);
+    const section = prompt.slice(sectionStart, sectionEnd === -1 ? undefined : sectionEnd);
+    expect(section).toContain('- Maximum sentence length: 12 words');
+  });
+
+  it.each([
+    ['with tense focus', base()],
+    ['without tense focus', { ...base(), tenseFocus: [] }],
+  ])('gives every section a heading %s', (_label, config) => {
+    const prompt = buildSystemPrompt({ ...config, sentenceLengthCeiling: 12 });
+    // Assumes prompt sections are single-paragraph; blank lines are the section separators.
+    const sections = prompt.split('\n\n').slice(1);
+    expect(sections.length).toBeGreaterThan(0);
+    for (const section of sections) {
+      expect(section).toMatch(/^## /);
+    }
+  });
+
   it('omits sentence length ceiling when null', () => {
     const config = { ...base(), sentenceLengthCeiling: null };
-    expect(buildSystemPrompt(config)).not.toMatch(/sentence.length.ceiling/i);
+    const prompt = buildSystemPrompt(config);
+    expect(prompt).not.toContain('Maximum sentence length');
   });
 
   it('works with a non-Spanish target language', () => {

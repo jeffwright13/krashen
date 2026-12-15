@@ -91,7 +91,7 @@ Item 3 touches four or more files. Under the repository's CLAUDE.md that needs a
 | B10 | Language-leakage warning (English stopword ratio) | G-07, S-28 | new pure check + display notice | S | Warning only | Medium |
 | B11 | C1/C2 wording experiment ("native adult prose" vs "density at every turn") | D-044, D-045 | `js/prompt.js:9–10` | S | Unknown which reads better | Low |
 | B12 | Sentence-rhythm line per level | D-038 | `js/prompt.js` | S | Mild | Low |
-| B13 | Move orphan sentence-ceiling bullet under a heading | L-07 | `js/prompt.js:62–64` | XS | Cosmetic prompt hygiene | High |
+| B13 | **Done 2026-12-14:** Move orphan sentence-ceiling bullet under a heading | L-07 | `js/prompt.js` | XS | Cosmetic prompt hygiene | High |
 | B14 | **Done 2026-12-14:** One source of truth for default models (`claude-opus-4-5` vs `claude-opus-4-8`) | L-14 | `js/config.js`, `js/llm.js`, `js/storage.js`, `js/app.js` | XS | Maintenance | High |
 | B15 | Validate `cefr` on import; export `format:` | D-023, D-024 | `js/import.js`, `js/export.js` | XS | Minor | High |
 | B16 | "Suggest topics" action for a blank topic | D-017, S-05 | new prompt builder + UI | M | One extra call when used | Low |

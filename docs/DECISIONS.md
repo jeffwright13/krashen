@@ -10,6 +10,12 @@ _Append-only. One entry per meaningful architectural or design choice. Format: d
 
 ---
 
+## 2026-12-14 — Sentence-length ceiling belongs to Language and Level
+**Decision:** `buildSystemPrompt()` places the optional `- Maximum sentence length: N words` line inside the existing `## Language and Level` section, immediately after the vocabulary-cap line. The line's wording is unchanged, and no new heading is added.
+**Rationale:** The ceiling was previously appended as a blank-line-separated part with no `##` heading, making it the only heading-less section in the system prompt. It constrains level-appropriate output in the same way as the CEFR and vocabulary-cap lines, so `## Language and Level` is the natural grouping; a dedicated heading would add a whole section for one bullet without improving the model instruction.
+
+---
+
 ## 2026-10-15 — HTML export follows the reader's OS light/dark appearance, CSS only
 **Decision:** `exportPieceAsHTML()` (`js/export.js`) now declares `color-scheme: light dark`, gives `body` an explicit light background, and adds a `@media (prefers-color-scheme: dark)` block using Pico v2's dark palette (`#13171f` background, `#c2c7d0` text, `#7b8495` muted, `#202632` border), taken from the CDN stylesheet rather than guessed. The file stays free of JavaScript.  
 **Rationale:** An export saved during the day and opened at night was always bright white. The app's own theme code can't be reused: `applyTheme()` only sets `data-theme`, and the colors come from Pico, which the standalone export doesn't load. Two alternatives were rejected. (1) Fixing the export to the app's theme at export time is backwards for this case, since a daytime export would stay light. (2) An in-file light/dark/system toggle needs inline JS and somewhere to remember the reader's choice, and `localStorage` behaves inconsistently across browsers for files opened from disk. The accepted limitation is that a reader whose OS stays in light mode at night still gets a light page.  
