@@ -95,6 +95,7 @@ describe('buildSystemPrompt', () => {
     ['without tense focus', { ...base(), tenseFocus: [] }],
   ])('gives every section a heading %s', (_label, config) => {
     const prompt = buildSystemPrompt({ ...config, sentenceLengthCeiling: 12 });
+    // Assumes prompt sections are single-paragraph; blank lines are the section separators.
     const sections = prompt.split('\n\n').slice(1);
     expect(sections.length).toBeGreaterThan(0);
     for (const section of sections) {
