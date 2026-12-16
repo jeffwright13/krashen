@@ -1,22 +1,26 @@
 const OUTPUT_LENGTH_WORDS = { Short: 300, Medium: 700, Long: 1200 };
 
+// These describe language only. Subject matter is deliberately not limited by level:
+// the reader is an adult at every level (see Output Requirements).
 const CEFR_DESCRIPTIONS = {
   A0: 'Complete beginner. Only the 50–100 most basic words (greetings, numbers, colors, ser/estar/tener/ir). Present tense only. Sentences of 3–5 words maximum. One idea per sentence.',
-  A1: 'Beginner. Basic high-frequency vocabulary only. Present tense; ir a + infinitive for near future. Very short simple sentences. Topics: self, family, immediate surroundings.',
-  A2: 'Elementary. Common everyday vocabulary. Pretérito indefinido and imperfecto for past events. Short clear sentences with basic connectors (y, pero, porque, cuando). Topics: daily routines, shopping, local environment.',
-  B1: 'Intermediate. Broad everyday vocabulary. Pretérito, imperfecto, futuro simple, condicional simple. Varied subordination with standard discourse connectors. Abstract topics introduced simply and directly.',
+  A1: 'Beginner. Basic high-frequency vocabulary only. Present tense; ir a + infinitive for near future. Very short simple sentences, one idea per sentence.',
+  A2: 'Elementary. Common everyday vocabulary. Pretérito indefinido and imperfecto for past events. Short clear sentences with basic connectors (y, pero, porque, cuando). No idioms outside dialogue.',
+  B1: 'Intermediate. Broad everyday vocabulary. Pretérito, imperfecto, futuro simple, condicional simple. Varied subordination with standard discourse connectors. Abstract ideas introduced simply and directly.',
   B2: 'Upper-intermediate. Wide vocabulary including some idiomatic expressions and less common words. Subjunctive in common contexts (ojalá, para que, cuando + subjunctive). Complex sentences with varied subordination. Abstract topics handled with nuance.',
   C1: 'Advanced. High density of sophisticated vocabulary throughout — collocations, low-frequency words, idiomatic expressions, and precise register-appropriate word choices at every turn, not just occasionally. Fluent, varied sentence architecture. Subjunctive in varied and less predictable contexts; conditional, concessive, and relative clauses; ellipsis and implicit reference. The register must be unmistakably C1 — not "careful B2". Analytical or argumentative depth even in narrative content. Abstract, professional, or literary topics.',
   C2: 'Mastery level. Use rare, domain-specific, and low-frequency vocabulary; rich collocations; words chosen for subtle connotation. Deploy the full grammatical range: subjunctive in all moods (present, imperfect, pluperfect, and future subjunctive where appropriate), stylistic inversion, complex nominal clauses, ellipsis, anaphora. Prose must have rhetorical sophistication: varied register, literary devices, irony, and implied meaning. High information density; abstract, technical, or culturally layered content. The text must read as written by a highly educated native speaker and genuinely challenge an advanced learner.',
 };
 
+// Grammar (voseo, vosotros) and everyday regional vocabulary apply throughout; slang is
+// confined to informal dialogue so it doesn't saturate the prose.
 const DIALECT_DESCRIPTIONS = {
   Mexican:
-    'Mexican Spanish. Vocabulary and expressions must be distinctly Mexican throughout — not generic Latin American. Use regional words naturally: órale, ahorita, chido/a, chavo/a, chamba (work), chamaco/a (kid), padre (cool), neta (truth), cuate (buddy), güey/wey (informal address), mande (pardon?). Use expressive diminutives as Mexicans do: tantito, ahorita, rapidito, perrito. Include characteristic exclamations: ¡híjole!, ¡ándale!, ¡no manches!, ¡qué onda! Use pues as a natural filler and ya as an intensifier. Tuteo (tú) for informal address; usted for formal. No vosotros, no Peninsular vocabulary (vale, tío as slang, coger in neutral sense).',
+    'Mexican Spanish. Use Mexican vocabulary and usage consistently (e.g. carro, celular, platicar, ahorita, ¿mande?). Tuteo (tú) for informal address; usted for formal. No vosotros, no Peninsular vocabulary (vale, tío as slang, coger in neutral sense). Colloquial slang and exclamations (órale, chido, neta, güey, ¡híjole!, ¡no manches!) belong in informal dialogue, used sparingly.',
   Rioplatense:
-    'Rioplatense Spanish (Buenos Aires / Río de la Plata). Voseo is mandatory throughout — use vos with its correct verb forms: vos tenés, vos sos, vos podés, vos querés (never tú tienes, tú eres). Characteristic vocabulary: che (address/filler), boludo/a (mild expletive/address), laburo (work), pibe/piba (kid/girl), copado/a (cool), morfar (to eat), fiaca (laziness/reluctance), quilombo (mess). Italian-influenced intonation shapes the sentence rhythm. Buenos Aires register. No vosotros, no Mexican regionalisms.',
+    'Rioplatense Spanish (Buenos Aires / Río de la Plata). Voseo is mandatory throughout — use vos with its correct verb forms: vos tenés, vos sos, vos podés, vos querés (never tú tienes, tú eres). Use Rioplatense vocabulary consistently (e.g. colectivo, heladera, valija, pollera). Italian-influenced intonation shapes the sentence rhythm. No vosotros, no Mexican regionalisms. Colloquial slang and fillers (che, boludo/a, laburo, pibe/piba, copado/a, morfar, fiaca, quilombo) belong in informal dialogue, used sparingly.',
   Castilian:
-    'Castilian Spanish (Spain). Use vosotros/vosotras for 2nd person plural with correct conjugations (vosotros tenéis, vosotros sois, vosotros podéis). Characteristic vocabulary: tío/tía (informal address), vale (OK/agreed), guay (cool), mola (it\'s great), joder (mild expletive), hostia, macho. Use coger in its neutral sense (to take/grab). Peninsular vocabulary and idioms throughout. No voseo, no Latin American regionalisms.',
+    'Castilian Spanish (Spain). Use vosotros/vosotras for 2nd person plural with correct conjugations (vosotros tenéis, vosotros sois, vosotros podéis). Use Peninsular vocabulary consistently (e.g. coche, móvil, ordenador, vale, and coger in its neutral sense, to take/grab). No voseo, no Latin American regionalisms. Colloquial slang and exclamations (tío/tía as address, guay, mola, joder, hostia, macho) belong in informal dialogue, used sparingly.',
   'Central American':
     'Central American Spanish. Clear, neutral register without the stronger markers of Mexican or Rioplatense. Voseo is accepted and used in informal register in Guatemala, Nicaragua, and Costa Rica (vos tenés, vos sos). Avoid strong regional vocabulary from other dialects. Keep the register accessible and pan-Central American.',
   Neutral:
@@ -43,6 +47,13 @@ function dialogueRule(config) {
     `one speaker turn per paragraph. ${noHyphen}`;
 }
 
+const SLANG_FREE_NARRATION_LEVELS = new Set(['A0', 'A1', 'A2']);
+
+function narrationRule(config) {
+  if (!SLANG_FREE_NARRATION_LEVELS.has(config.cefrLevel) && config.outputFormat !== 'Article') return '';
+  return `- Keep narration free of slang and idioms; at most an occasional regional expression in dialogue.\n`;
+}
+
 export function buildSystemPrompt(config) {
   const parts = [];
 
@@ -64,6 +75,7 @@ export function buildSystemPrompt(config) {
     `## Language and Level\n` +
     `- Target language: ${config.targetLanguage}\n` +
     `- Dialect/variety: ${config.targetDialect}${dialectDesc ? ` — ${dialectDesc}` : ''}\n` +
+    narrationRule(config) +
     `- CEFR level: ${config.cefrLevel}${cefrDesc ? ` — ${cefrDesc}` : ''}\n` +
     vocabCapLine + sentenceLengthLine + `\n` +
     `- Learner's native language: ${config.nativeLanguage} — watch for false cognates and interference patterns`
@@ -94,8 +106,13 @@ export function buildSystemPrompt(config) {
 
   parts.push(
     `## Output Requirements\n` +
+    `- The reader is an adult. The CEFR level limits the language, never the subject: keep the topic as serious, ` +
+    `specific and interesting as it deserves, unless the topic itself asks for something simpler (e.g. a children's fable).\n` +
+    `- Treat the topic as the brief: keep everything it specifies and invent only what it leaves open.\n` +
+    `- Prefer concrete details (named objects, times, places) to general statements.\n` +
     `- Produce natural, engaging content calibrated to the level above.\n` +
     `- Do not include translations, glosses, or explanatory notes.\n` +
+    `- Output only the piece itself: no introduction, notes or closing remarks.\n` +
     `- Preserve paragraph structure and punctuation appropriate to ${config.targetLanguage}.\n` +
     dialogueRule(config)
   );
@@ -104,8 +121,30 @@ export function buildSystemPrompt(config) {
 }
 
 const FORMAT_NOTES = {
-  'Article': 'Expository, informational prose. No narrative characters or story arc. Educational register.',
+  'Single story':
+    'Continuous prose narrative.',
+  'Article':
+    'Informational prose, not a story: no invented plot. Open with a concrete case (a specific event, object or person), then explain. ' +
+    'Each paragraph adds one new point that builds on the last; real people and examples are welcome. ' +
+    'Use the real term for a thing once, then make its meaning clear from context. ' +
+    'Write only what you are confident is true: no invented dates, numbers, quotations, studies or names; leave out or write around anything uncertain. ' +
+    'If the topic supplies facts or figures, use only those, add no trends or comparisons they do not support, and say plainly in the text what they cannot tell us.',
+  'Dialogue only':
+    'A conversation between two or more characters, with no narrative prose.',
+  'Q&A':
+    'Question-and-answer pairs, like an interview or FAQ.',
+  'Crosstalk script':
+    'A script for two speakers, each turn labelled with the speaker\'s name, written to be read aloud by two people. ' +
+    'If there are two people in the topic, they are the speakers, not onlookers describing them.',
 };
+
+// Only Single story has a narrator.
+const NARRATED_FORMATS = new Set(['Single story']);
+
+const STORY_FORMATS = new Set(['Single story', 'Dialogue only', 'Crosstalk script']);
+const STORY_NOTE =
+  'Give characters wants that pull against each other; show feelings through what people do and say rather than naming them; ' +
+  'end with an outcome that follows from events, with no stated moral unless the topic asks for one.';
 
 export function buildUserPrompt(config) {
   const wordCount = typeof config.outputLength === 'number'
@@ -117,15 +156,20 @@ export function buildUserPrompt(config) {
   const lines = [
     `Topic: ${config.topic}`,
     `Format: ${config.outputFormat}`,
-    `Approximate length: ${wordCount} words — treat this as a firm target: write the full length requested, do not stop early to wrap up quickly.`,
+    `Approximate length: ${wordCount} words — treat this as a firm target: write the full length requested, do not stop early to wrap up quickly. ` +
+      `Reach it with substance (scenes, examples, detail), never with recaps, summaries or repetition.`,
   ];
 
-  if (config.outputFormat !== 'Article') {
+  if (NARRATED_FORMATS.has(config.outputFormat)) {
     lines.push(`Narrative person: ${personLabel} (${config.narrativePerson})`);
   }
 
   if (FORMAT_NOTES[config.outputFormat]) {
     lines.push(`Format note: ${FORMAT_NOTES[config.outputFormat]}`);
+  }
+
+  if (STORY_FORMATS.has(config.outputFormat)) {
+    lines.push(`Story note: ${STORY_NOTE}`);
   }
 
   if (config.includeWords && config.includeWords.trim()) {

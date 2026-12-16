@@ -241,6 +241,93 @@ describe('buildSystemPrompt — no vocab injection', () => {
   });
 });
 
+// Prompt-quality changes from the Simply Fluent audit (sf-audit/REPORT.md items 1, 2 and 4).
+describe('prompt quality — adult reader', () => {
+  const system = overrides => buildSystemPrompt({ ...DEFAULT_CONFIG, topic: 'x', ...overrides });
+
+  it('says the level limits the language, not the subject', () => {
+    expect(system()).toMatch(/reader is an adult/);
+    expect(system()).toMatch(/limits the language, never the subject/);
+  });
+
+  it.each(['A0', 'A1', 'A2', 'B1'])('%s no longer restricts the subject matter', level => {
+    expect(system({ cefrLevel: level })).not.toMatch(/Topics:|Abstract topics/);
+  });
+
+  it('A2 still teaches both past tenses', () => {
+    expect(system({ cefrLevel: 'A2' })).toMatch(/Pretérito indefinido and imperfecto/);
+  });
+
+  it('keeps to the topic, prefers concrete detail, and outputs only the piece', () => {
+    expect(system()).toMatch(/Treat the topic as the brief/);
+    expect(system()).toMatch(/Prefer concrete details/);
+    expect(system()).toMatch(/Output only the piece itself/);
+  });
+});
+
+describe('prompt quality — slang', () => {
+  const NARRATION_RULE = /Keep narration free of slang and idioms/;
+  const system = overrides => buildSystemPrompt({ ...DEFAULT_CONFIG, topic: 'x', ...overrides });
+
+  it.each(['A0', 'A1', 'A2'])('%s stories keep slang out of the narration', level => {
+    expect(system({ cefrLevel: level })).toMatch(NARRATION_RULE);
+  });
+
+  it('articles keep slang out at every level', () => {
+    expect(system({ cefrLevel: 'C1', outputFormat: 'Article' })).toMatch(NARRATION_RULE);
+  });
+
+  it('B1 and higher stories do not get the rule', () => {
+    expect(system({ cefrLevel: 'B1' })).not.toMatch(NARRATION_RULE);
+  });
+
+  it.each(['Mexican', 'Rioplatense', 'Castilian'])('%s slang belongs in informal dialogue, sparingly', dialect => {
+    expect(system({ targetDialect: dialect })).toMatch(/belong in informal dialogue, used sparingly/);
+  });
+
+  it('keeps dialect grammar mandatory', () => {
+    expect(system({ targetDialect: 'Rioplatense' })).toMatch(/Voseo is mandatory throughout/);
+    expect(system({ targetDialect: 'Castilian' })).toMatch(/Use vosotros\/vosotras/);
+  });
+});
+
+describe('prompt quality — user prompt by format', () => {
+  const user = (outputFormat, overrides) =>
+    buildUserPrompt({ ...DEFAULT_CONFIG, topic: 'x', outputFormat, ...overrides });
+  const ALL_FORMATS = ['Single story', 'Article', 'Dialogue only', 'Q&A', 'Crosstalk script'];
+
+  it.each(ALL_FORMATS)('%s: describes the format to the model', format => {
+    expect(user(format)).toMatch(/Format note: \S/);
+  });
+
+  it.each(ALL_FORMATS)('%s: keeps the firm length target and asks for substance, not padding', format => {
+    expect(user(format)).toMatch(/firm target/);
+    expect(user(format)).toMatch(/never with recaps, summaries or repetition/);
+  });
+
+  it.each(['Single story', 'Dialogue only', 'Crosstalk script'])('%s: gets the story note', format => {
+    expect(user(format)).toMatch(/Story note: .*no stated moral/);
+  });
+
+  it.each(['Article', 'Q&A'])('%s: does not get the story note', format => {
+    expect(user(format)).not.toMatch(/Story note/);
+  });
+
+  it('sends the narrative person only for Single story', () => {
+    const withPerson = ALL_FORMATS.filter(format => /Narrative person/.test(user(format)));
+    expect(withPerson).toEqual(['Single story']);
+  });
+
+  it('Article: asks for a concrete opening and forbids invented facts', () => {
+    expect(user('Article')).toMatch(/Open with a concrete case/);
+    expect(user('Article')).toMatch(/no invented dates, numbers, quotations, studies or names/);
+  });
+
+  it('Crosstalk script: the speakers are the people in the topic', () => {
+    expect(user('Crosstalk script')).toMatch(/two people in the topic/);
+  });
+});
+
 describe('buildDefinePrompt', () => {
   it('includes the selected word in the user prompt', () => {
     const { user } = buildDefinePrompt('corrió', 'El perro corrió.', 'Spanish', 'English');
