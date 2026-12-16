@@ -229,7 +229,7 @@ describe('reader and HTML export parity', () => {
       <div id="error-display" hidden><p id="error-message"></p></div>
       <div id="content-metadata" hidden>
         <span id="meta-cefr"></span><span id="meta-words"></span>
-        <span id="meta-topic"></span><span id="meta-date"></span>
+        <span id="meta-topic"></span><span id="meta-date"></span><p id="truncated-notice"></p>
       </div>
       <div id="content-display"></div>`;
   });

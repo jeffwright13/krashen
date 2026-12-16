@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { generateContent } from '../js/llm.js';
+import { generateContent, emptyReplyMessage } from '../js/llm.js';
 
 const mockPrompts = {
   system: 'You are a Spanish content generator.',
@@ -42,7 +42,7 @@ describe('generateContent — Claude', () => {
       content: [{ type: 'text', text: 'Había una vez un perro.' }],
     }));
     const result = await generateContent(mockPrompts, 'claude', 'sk-ant-key');
-    expect(result).toBe('Había una vez un perro.');
+    expect(result.text).toBe('Había una vez un perro.');
   });
 
   it('throws on non-2xx response', async () => {
@@ -78,7 +78,7 @@ describe('generateContent — OpenAI', () => {
       choices: [{ message: { content: 'Un perro y un niño.' } }],
     }));
     const result = await generateContent(mockPrompts, 'openai', 'sk-openai-key');
-    expect(result).toBe('Un perro y un niño.');
+    expect(result.text).toBe('Un perro y un niño.');
   });
 
   it('throws on non-2xx response', async () => {
@@ -104,7 +104,7 @@ describe('generateContent — Google', () => {
       candidates: [{ content: { parts: [{ text: 'El perro corrió.' }] } }],
     }));
     const result = await generateContent(mockPrompts, 'google', 'google-api-key');
-    expect(result).toBe('El perro corrió.');
+    expect(result.text).toBe('El perro corrió.');
   });
 
   it('throws on non-2xx response', async () => {
@@ -206,7 +206,7 @@ describe('generateContent — temperature passthrough', () => {
       const fetch = sequencedFetch([400, TEMPERATURE_REJECTED], [200, OK]);
       vi.stubGlobal('fetch', fetch);
       const result = await generateContent(mockPrompts, 'openai', 'sk', 'reasoning-model-a', 0);
-      expect(result).toBe('buscar comida → look for food');
+      expect(result.text).toBe('buscar comida → look for food');
       expect(fetch).toHaveBeenCalledTimes(2);
       expect(sentBody(fetch, 0).temperature).toBe(0);
       expect(sentBody(fetch, 1)).not.toHaveProperty('temperature');
@@ -332,5 +332,140 @@ describe('generateContent — max output tokens scale with requested length', ()
     await generateContent(mockPrompts, 'claude', 'sk-ant-key', undefined, undefined, 1_000_000);
     const body = JSON.parse(fetch.mock.calls[0][1].body);
     expect(body.max_tokens).toBeLessThanOrEqual(8192);
+  });
+});
+
+describe('generateContent — finish status', () => {
+  beforeEach(() => { vi.unstubAllGlobals(); });
+
+  // One builder per provider, so every case below runs against all three shapes.
+  const PROVIDERS = {
+    openai: {
+      done: 'stop', limit: 'length', blocked: 'content_filter',
+      reply: (text, reason) => ({ choices: [{ message: { content: text }, finish_reason: reason }] }),
+    },
+    claude: {
+      done: 'end_turn', limit: 'max_tokens', blocked: 'refusal',
+      reply: (text, reason) => ({ content: text ? [{ type: 'text', text }] : [], stop_reason: reason }),
+    },
+    google: {
+      done: 'STOP', limit: 'MAX_TOKENS', blocked: 'SAFETY',
+      reply: (text, reason) => ({
+        candidates: [{ content: text ? { parts: [{ text }] } : { role: 'model' }, finishReason: reason }],
+      }),
+    },
+  };
+
+  async function generate(provider, body) {
+    vi.stubGlobal('fetch', mockFetch(200, body));
+    return generateContent(mockPrompts, provider, 'key');
+  }
+
+  describe.each(Object.entries(PROVIDERS))('%s', (provider, { done, limit, blocked, reply }) => {
+    it('normal stop with text is complete', async () => {
+      const result = await generate(provider, reply('Fin.', done));
+      expect(result).toMatchObject({ text: 'Fin.', status: 'complete', hitTokenLimit: false });
+    });
+
+    it('token limit with text is truncated, and the partial text is kept', async () => {
+      const result = await generate(provider, reply('El perro corrió y', limit));
+      expect(result).toMatchObject({ text: 'El perro corrió y', status: 'truncated', hitTokenLimit: true });
+    });
+
+    it('token limit with no text is empty', async () => {
+      const result = await generate(provider, reply('', limit));
+      expect(result).toMatchObject({ text: '', status: 'empty', hitTokenLimit: true });
+    });
+
+    it('normal stop with only whitespace is empty', async () => {
+      const result = await generate(provider, reply(' \n ', done));
+      expect(result.status).toBe('empty');
+    });
+
+    it('any other abnormal stop with text is truncated, but not by the token limit', async () => {
+      const result = await generate(provider, reply('El perro', blocked));
+      expect(result).toMatchObject({ status: 'truncated', hitTokenLimit: false });
+    });
+
+    it('a response with no reply in it is empty, not a raw TypeError', async () => {
+      const result = await generate(provider, {});
+      expect(result).toMatchObject({ text: '', status: 'empty', hitTokenLimit: false });
+    });
+  });
+
+  it('OpenAI: null content (a refusal) is empty', async () => {
+    const result = await generate('openai', {
+      choices: [{ message: { content: null, refusal: 'No.' }, finish_reason: 'stop' }],
+    });
+    expect(result.status).toBe('empty');
+  });
+
+  it('OpenAI: reports truncation on the retry without temperature too', async () => {
+    const fetch = vi.fn()
+      .mockResolvedValueOnce({ ok: false, status: 400, json: async () => ({ error: { param: 'temperature' } }) })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => PROVIDERS.openai.reply('La', 'length') });
+    vi.stubGlobal('fetch', fetch);
+    const result = await generateContent(mockPrompts, 'openai', 'sk', 'reasoning-model-status', 0);
+    expect(result.status).toBe('truncated');
+  });
+
+  it('Claude: skips a thinking block before the text', async () => {
+    const result = await generate('claude', {
+      content: [{ type: 'thinking', thinking: 'Hmm' }, { type: 'text', text: 'Hola.' }],
+      stop_reason: 'end_turn',
+    });
+    expect(result.text).toBe('Hola.');
+  });
+
+  it('Google: joins text parts and skips thought parts', async () => {
+    const result = await generate('google', {
+      candidates: [{
+        content: { parts: [{ text: 'Hmm', thought: true }, { text: 'Hola, ' }, { text: 'Ana.' }] },
+        finishReason: 'STOP',
+      }],
+    });
+    expect(result.text).toBe('Hola, Ana.');
+  });
+});
+
+describe('a reply lost to the reasoning phase', () => {
+  beforeEach(() => { vi.unstubAllGlobals(); });
+
+  async function generate(provider, body) {
+    vi.stubGlobal('fetch', mockFetch(200, body));
+    return generateContent(mockPrompts, provider, 'key');
+  }
+
+  // The shape of a captured gpt-6-luna Crosstalk response (2026-12-14: 1240
+  // completion tokens, 1023 of them reasoning), altered so reasoning used all 2048.
+  const openAI = (reasoning, reason) => ({
+    choices: [{ message: { role: 'assistant', content: '' }, finish_reason: reason }],
+    usage: { completion_tokens: 2048, completion_tokens_details: { reasoning_tokens: reasoning } },
+  });
+
+  it('OpenAI: reports the reasoning tokens, and the message blames the reasoning', async () => {
+    const result = await generate('openai', openAI(2048, 'length'));
+    expect(result).toMatchObject({ status: 'empty', hitTokenLimit: true, reasoningTokens: 2048 });
+    expect(emptyReplyMessage(result)).toMatch(/reasoning/);
+  });
+
+  it('Google: reports thoughtsTokenCount as reasoning tokens', async () => {
+    const result = await generate('google', {
+      candidates: [{ content: { role: 'model' }, finishReason: 'MAX_TOKENS' }],
+      usageMetadata: { thoughtsTokenCount: 2040 },
+    });
+    expect(result.reasoningTokens).toBe(2040);
+    expect(emptyReplyMessage(result)).toMatch(/reasoning/);
+  });
+
+  it('does not blame reasoning when the model stopped normally', async () => {
+    const result = await generate('openai', openAI(300, 'stop'));
+    expect(emptyReplyMessage(result)).not.toMatch(/reasoning/);
+  });
+
+  it('does not blame reasoning when none was reported', async () => {
+    const result = await generate('claude', { content: [], stop_reason: 'max_tokens' });
+    expect(result.reasoningTokens).toBe(0);
+    expect(emptyReplyMessage(result)).not.toMatch(/reasoning/);
   });
 });
