@@ -45,12 +45,12 @@ The core of Krashen is a structured prompt template that a user fills out to spe
 | Format | Description |
 |---|---|
 | **Single story** | Continuous prose narrative (default). Third or first person. Best for reading flow and immersion. |
-| **Article** | Informational prose, not a story. Opens with a concrete case, then builds one point per paragraph; no invented facts. Best for nonfiction topics ("All about big cats", "How volcanoes work"). Narrative person is not applied. |
+| **Article** | Informational prose, not a story. A plain, friendly explanation that opens with something concrete and makes one point per paragraph; no invented facts. Best for nonfiction topics ("All about big cats", "How volcanoes work"). Narrative person is not applied. |
 | **Dialogue only** | A conversation between two or more characters, no narrative prose. Good for learning natural speech patterns and turn-taking. |
 | **Q&A** | Question-and-answer pairs, like an interview or FAQ. Useful for practicing interrogative structures and short-answer comprehension. |
 | **Crosstalk script** | A labelled two-speaker script (Speaker A / Speaker B), formatted like a play or screenplay. Designed to be read aloud by two people together. If the topic has two people, they are the speakers. |
 
-Each format's description is sent to the model as a format note (`FORMAT_NOTES`, `js/prompt.js`). Narrative person is sent only for Single story, the only format with a narrator. Single story, Dialogue only and Crosstalk script also get a story note: characters whose wants conflict, feelings shown rather than named, and an ending that follows from events with no stated moral.
+Each format's description is sent to the model as a format note (`FORMAT_NOTES`, `js/prompt.js`). Narrative person is sent only for Single story, the only format with a narrator. Single story, Dialogue only and Crosstalk script also get a story note: characters whose wants conflict, closeness to one character, key moments in dialogue, and an ending that follows from events with no stated moral. At A0–A2 it also asks for feelings to be named plainly.
 
 ### 1.4 TTS-Specific Parameters _(removed from roadmap — see DECISIONS.md)_
 
@@ -79,8 +79,8 @@ only; they are not exposed in the UI and will not be implemented.
 The app assembles configured parameters into a structured LLM prompt. This is the most important logic in v1.
 
 - System prompt: establishes the LLM's role as a graded content generator, sets hard constraints (CEFR level, word cap, sentence length, grammar focus, dialect), and asks for dialogue in the dialogue punctuation of printed target-language fiction, one speaker turn per paragraph, never a leading hyphen (Crosstalk script and Q&A instead keep their speaker labels, still with no leading hyphen). The optional sentence-length ceiling is grouped under `## Language and Level` with the CEFR and word-cap constraints.
-- The system prompt also states that the reader is an adult and that CEFR level limits the language, never the subject; to keep what the topic specifies; to prefer concrete details; and to output only the piece. The level descriptions therefore name no subject matter.
-- Dialect: grammar (voseo, vosotros) and everyday regional vocabulary apply throughout. Slang belongs in informal dialogue, sparingly. At A0–A2, and in articles at any level, narration is kept free of slang and idioms.
+- The system prompt also states that the reader is an adult and that CEFR level limits the language, never the subject; to keep what the topic specifies; to use a few concrete details; and to output only the piece. The level descriptions therefore name no subject matter.
+- Dialect: grammar (voseo, vosotros) and everyday regional vocabulary apply throughout. Slang belongs in informal dialogue, two or three expressions per piece. At A0–A2, and in articles at any level, narration is kept free of slang and idioms.
 - User prompt: the content request (topic, format and its note, length, specific includes/excludes). The length is a firm target to be reached with substance, not recaps or repetition.
 
 ### Prompt design notes

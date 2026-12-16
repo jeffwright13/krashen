@@ -258,9 +258,13 @@ describe('prompt quality — adult reader', () => {
     expect(system({ cefrLevel: 'A2' })).toMatch(/Pretérito indefinido and imperfecto/);
   });
 
-  it('keeps to the topic, prefers concrete detail, and outputs only the piece', () => {
+  it.each([['A1', 8], ['A2', 10]])('%s asks for short sentences', (level, words) => {
+    expect(system({ cefrLevel: level })).toContain(`most under ${words} words`);
+  });
+
+  it('keeps to the topic, asks for concrete detail, and outputs only the piece', () => {
     expect(system()).toMatch(/Treat the topic as the brief/);
-    expect(system()).toMatch(/Prefer concrete details/);
+    expect(system()).toMatch(/Use a few concrete details/);
     expect(system()).toMatch(/Output only the piece itself/);
   });
 });
@@ -282,7 +286,11 @@ describe('prompt quality — slang', () => {
   });
 
   it.each(['Mexican', 'Rioplatense', 'Castilian'])('%s slang belongs in informal dialogue, sparingly', dialect => {
-    expect(system({ targetDialect: dialect })).toMatch(/belong in informal dialogue, used sparingly/);
+    expect(system({ targetDialect: dialect })).toMatch(/belong in informal dialogue: include two or three where they fit/);
+  });
+
+  it('never asks the Neutral dialect for regional expressions', () => {
+    expect(system({ targetDialect: 'Neutral', cefrLevel: 'A1' })).not.toMatch(/include two or three/);
   });
 
   it('keeps dialect grammar mandatory', () => {
@@ -313,14 +321,28 @@ describe('prompt quality — user prompt by format', () => {
     expect(user(format)).not.toMatch(/Story note/);
   });
 
+  it('stories let key moments happen in dialogue, close to one character', () => {
+    expect(user('Single story')).toMatch(/key moments happen in spoken dialogue/);
+    expect(user('Single story')).toMatch(/Stay close to one character/);
+  });
+
+  // "Show, don't name" made beginner stories read like reports.
+  it.each(['A0', 'A1', 'A2'])('%s stories name feelings plainly', cefrLevel => {
+    expect(user('Single story', { cefrLevel })).toMatch(/Name feelings plainly/);
+  });
+
+  it('B1 and higher stories do not get that rule', () => {
+    expect(user('Single story', { cefrLevel: 'B1' })).not.toMatch(/Name feelings plainly/);
+  });
+
   it('sends the narrative person only for Single story', () => {
     const withPerson = ALL_FORMATS.filter(format => /Narrative person/.test(user(format)));
     expect(withPerson).toEqual(['Single story']);
   });
 
-  it('Article: asks for a concrete opening and forbids invented facts', () => {
-    expect(user('Article')).toMatch(/Open with a concrete case/);
-    expect(user('Article')).toMatch(/no invented dates, numbers, quotations, studies or names/);
+  it('Article: asks for a plain, concrete explanation and forbids invented facts', () => {
+    expect(user('Article')).toMatch(/friendly, well-informed person.*Open with something concrete/);
+    expect(user('Article')).toMatch(/Invent no dates, numbers, quotations, studies or names/);
   });
 
   it('Crosstalk script: the speakers are the people in the topic', () => {
