@@ -120,7 +120,7 @@ The orchestration layer (`app.js`) is verified by manual in-browser testing.
 |---|---|
 | `docs/BRIEF.md` | What it is, who it's for, hard constraints |
 | `docs/SPEC.md` | Feature-by-feature design (living document) |
-| `docs/DECISIONS.md` | Architectural choices and rationale (append-only) |
+| `docs/DECISIONS.md` | Architectural choices and rationale (newest first; entries are never rewritten) |
 | `docs/PLAN.md` | Implementation plan and done criteria per version |
 
 ---

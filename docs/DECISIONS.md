@@ -1,8 +1,16 @@
 # Krashen — Decision Log
 
-_Append-only. One entry per meaningful architectural or design choice. Format: date, decision, rationale._
+_One entry per meaningful architectural or design choice. Format: date, decision, rationale._
 
-_Order: newest first. Add each new entry directly below this header; never edit or reorder past entries (a later entry may supersede an earlier one by saying so). Entries on the same date are newest first, by when they were added._
+_Order: newest first, including within a date. To add an entry, insert it and a `---` line after it just above the first `## ` heading below._
+
+_Entries are immutable once written, with one exception: when a later decision overturns an entry, add one line under its heading, `**Superseded by:** <date> — <title>` (or `**Superseded in part by:**`), and change nothing else. Refer to other entries by date and title, not as "next" or "above"._
+
+---
+
+## 2026-12-15 — Decision log is newest first, with "Superseded by" markers
+**Decision:** This log is ordered newest first. Entries stay immutable, except that an overturned entry gets one added line under its heading naming the entry that supersedes it. Markers were added to the three entries that a later entry explicitly says it supersedes, wholly or in part: 2026-05-26 (LLM model constants), 2026-06-15 (HTML export) and 2026-06-19 (Define scope-creep fix). No other entry's text changed.
+**Rationale:** The log had drifted into a mix of both orders. Opening the file should show current thinking, and a reader should meet the current rule before an obsolete one. The marker covers what order alone can't: someone who lands on an old entry from a search sees that it no longer holds. Oldest first was the alternative; it reads as a story and makes adding entries a plain append. Its other advantage is that references such as "see the next entry" point the right way, which Devin raised in review of PR #17; referring to entries by date and title avoids that. The 2026-10-15 "OpenAI default moved" entry has one such reference, left as written: it means the 2026-10-15 "OpenAI Define drops temperature" entry.
 
 ---
 
@@ -153,6 +161,8 @@ _Order: newest first. Add each new entry directly below this header; never edit 
 ---
 
 ## 2026-06-19 — Define scope-creep fix: prompt constraint + per-call temperature (Option B)
+**Superseded in part by:** 2026-10-15 — OpenAI Define drops temperature when the model rejects it; partly supersedes 2026-06-19
+
 **Decision:** Two changes, both scoped to the Define lookup path only. (1) `buildDefinePrompt()`'s system instruction (`js/prompt.js`) now states explicitly that `context` exists solely to disambiguate sense and is not text to translate, and that `TRANSLATION` must cover only the exact quoted span — never adding, inferring, or borrowing words from `context`, even when the quoted text reads as an incomplete fragment on its own. (2) `generateContent()` and its three provider functions (`callClaude`/`callOpenAI`/`callGoogle`) in `js/llm.js` gained an optional `temperature` parameter, spread into the request body only when defined (`...(temperature !== undefined && { temperature })`; Google nests it under `generationConfig`). The Define call site in `js/app.js` passes a new `DEFINE_TEMPERATURE = 0` constant; the story-generation call site passes no temperature argument, so it keeps each provider's existing default unchanged.  
 **Rationale:** Investigation (see `docs/PLAN.md` "Define translation scope-creep") found two independent mechanisms behind inconsistent, padded Define translations for short selections like "pasado algunos": the system prompt never told the model that `context` was sense-disambiguation only, so the model filled in words from context to make the fragment read as a complete clause; and `generateContent()` had no determinism control, so repeated identical requests sampled differently each time. The two fixes are independent and were implemented together (Option B, chosen over prompt-only Option A) because the prompt fix alone does not make repeated lookups of the same selection consistent — variance was an explicit part of the reported symptom, not just the padding itself. Temperature stays opt-in via an optional parameter (default `undefined`, i.e. no change to the request body) specifically so story generation, which wants sampling variety, is unaffected. Near-zero rather than provider-specific "deterministic" modes was chosen as the simplest cross-provider lever; the investigation notes that even temperature 0 does not guarantee bit-identical output on every provider, and that genuinely ambiguous fragment selections spanning a verb-phrase boundary still have no single universally "correct" translation — this fix controls padding and variance, it does not resolve linguistic ambiguity that depends on grammar outside the selection.
 
@@ -189,6 +199,8 @@ _Order: newest first. Add each new entry directly below this header; never edit 
 ---
 
 ## 2026-06-15 — HTML export added; Export .md button renamed (v5.2.0)
+**Superseded in part by:** 2026-12-14 — One shared markdown renderer for the reader and the HTML export
+
 **Decision:** A second per-piece export button, **Export .html**, is added to the reading toolbar alongside the existing Markdown export (renamed from "Export ↓" to "Export .md" for clarity). The HTML file is self-contained: embedded CSS (Georgia serif, 70ch max-width, 1.7 line-height), a metadata bar (CEFR, dialect, word count, topic, date), and the story body rendered as HTML paragraphs. The markdown-to-HTML rendering helpers (`escapeHtml`, `inlineMarkdown`, `renderBlock`, `parseTitleBody`) are implemented directly in `export.js` rather than imported from `display.js`, keeping the modules independent. The `lang="es"` attribute is set on the exported document.  
 **Rationale:** Markdown is useful for developers and Obsidian users, but sharing a story via email, iMessage, or a mobile reading app requires HTML or a format browsers can display natively. A self-contained `.html` file opens correctly on any device without a Markdown renderer. epub/PDF were considered and deferred — epub requires a zip-of-XML format with no browser-native API, and browser-generated PDF output is OS-dependent; HTML covers the mobile-sharing use case with zero extra dependencies.
 
@@ -403,6 +415,8 @@ _Order: newest first. Add each new entry directly below this header; never edit 
 ---
 
 ## 2026-05-26 — LLM model constants pinned in llm.js; expected to be updated each version
+**Superseded by:** 2026-12-14 — Default provider models centralized in DEFAULT_MODELS
+
 **Decision:** `llm.js` hardcodes `claude-opus-4-5`, `gpt-4o`, and `gemini-2.0-flash` as module-level constants.  
 **Rationale:** Pinning prevents silent drift to unknown model behaviour on provider-side changes. The constants are intentionally visible at the top of the file so they are easy to update. Review and bump these with each meaningful version of Krashen, or when a provider deprecates the pinned model.
 
