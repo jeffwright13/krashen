@@ -5,19 +5,83 @@ import { DEFAULT_MODELS } from './config.js';
 // content longer than ~1400-1600 words regardless of what the user asked for.
 // These constants convert a requested word count into an output-token budget
 // with headroom for the words-per-token ratio of non-English prose, a title
-// line, and formatting — while keeping the previous 2048 default for requests
-// that don't specify a target (e.g. Define lookups) or fall below it.
-const DEFAULT_MAX_TOKENS = 2048;
+// line, and formatting — with a 2048 minimum for requests that don't specify a
+// target (e.g. Define lookups) or fall below it.
+//
+// Reasoning models count their hidden reasoning against the same limit, so every
+// request also gets a fixed allowance for that on top of its writing share. Only
+// tokens actually used are billed.
+const MIN_WRITING_TOKENS = 2048;
+const MAX_WRITING_TOKENS = 8192;
+const REASONING_TOKEN_ALLOWANCE = 4096;
 const WORDS_TO_TOKENS_RATIO = 2.2;
 const TOKEN_BUDGET_OVERHEAD = 300;
-const MAX_TOKENS_CEILING = 8192;
 
 function estimateMaxTokens(targetWordCount) {
   if (typeof targetWordCount !== 'number' || !Number.isFinite(targetWordCount)) {
-    return DEFAULT_MAX_TOKENS;
+    return MIN_WRITING_TOKENS + REASONING_TOKEN_ALLOWANCE;
   }
   const estimated = Math.round(targetWordCount * WORDS_TO_TOKENS_RATIO) + TOKEN_BUDGET_OVERHEAD;
-  return Math.min(MAX_TOKENS_CEILING, Math.max(DEFAULT_MAX_TOKENS, estimated));
+  const writingTokens = Math.min(MAX_WRITING_TOKENS, Math.max(MIN_WRITING_TOKENS, estimated));
+  return writingTokens + REASONING_TOKEN_ALLOWANCE;
+}
+
+// Every provider function returns one of these. The providers' normal stop reasons are
+// passed as `stoppedNormally`, so an unfamiliar or new reason counts as cut off
+// instead of passing silently as complete.
+//   text             the reply, possibly partial or ''
+//   status           'complete' | 'truncated' (text, but cut off) | 'empty' (no text)
+//   hitTokenLimit    the output-token allowance ran out
+//   reasoningTokens  tokens spent on hidden reasoning; 0 if the provider doesn't say
+function buildReply({ text, stoppedNormally, hitTokenLimit, reasoningTokens }) {
+  const replyText = text ?? '';
+  let status = 'complete';
+  if (!replyText.trim())     status = 'empty';
+  else if (!stoppedNormally) status = 'truncated';
+  return { text: replyText, status, hitTokenLimit, reasoningTokens: reasoningTokens ?? 0 };
+}
+
+// A missing reason is treated as normal: there is nothing to warn about.
+function isNormalStop(reason, normalReasons) {
+  return reason == null || normalReasons.includes(reason);
+}
+
+export function emptyReplyMessage({ hitTokenLimit, reasoningTokens }) {
+  if (hitTokenLimit && reasoningTokens > 0) {
+    return 'The model used up its output allowance on hidden reasoning before writing anything. Please try again.';
+  }
+  return 'The model returned an empty reply. Please try again.';
+}
+
+function parseClaudeReply(data) {
+  const reason = data.stop_reason;
+  return buildReply({
+    text: (data.content ?? []).filter(block => block.type === 'text').map(block => block.text).join(''),
+    stoppedNormally: isNormalStop(reason, ['end_turn', 'stop_sequence']),
+    hitTokenLimit: reason === 'max_tokens',
+  });
+}
+
+function parseOpenAIReply(data) {
+  const choice = data.choices?.[0];
+  const reason = choice?.finish_reason;
+  return buildReply({
+    text: choice?.message?.content,
+    stoppedNormally: isNormalStop(reason, ['stop']),
+    hitTokenLimit: reason === 'length',
+    reasoningTokens: data.usage?.completion_tokens_details?.reasoning_tokens,
+  });
+}
+
+function parseGoogleReply(data) {
+  const candidate = data.candidates?.[0];
+  const reason    = candidate?.finishReason;
+  return buildReply({
+    text: (candidate?.content?.parts ?? []).filter(part => !part.thought).map(part => part.text ?? '').join(''),
+    stoppedNormally: isNormalStop(reason, ['STOP']),
+    hitTokenLimit: reason === 'MAX_TOKENS',
+    reasoningTokens: data.usageMetadata?.thoughtsTokenCount,
+  });
 }
 
 async function callClaude(prompts, apiKey, model, temperature, targetWordCount) {
@@ -40,8 +104,7 @@ async function callClaude(prompts, apiKey, model, temperature, targetWordCount) 
     const err = await response.json().catch(() => ({}));
     throw new Error(err?.error?.message ?? `Claude API error ${response.status}`);
   }
-  const data = await response.json();
-  return data.content[0].text;
+  return parseClaudeReply(await response.json());
 }
 
 // Reasoning models such as gpt-6-luna reject any temperature other than the default
@@ -82,13 +145,12 @@ async function callOpenAI(prompts, apiKey, model, temperature, targetWordCount) 
     if (effectiveTemperature !== undefined && isTemperatureRejection(err)) {
       openAIModelsRejectingTemperature.add(model);
       response = await postOpenAIChat(prompts, apiKey, model, undefined, targetWordCount);
-      if (response.ok) return (await response.json()).choices[0].message.content;
+      if (response.ok) return parseOpenAIReply(await response.json());
       err = await response.json().catch(() => ({}));
     }
     throw new Error(err?.error?.message ?? `OpenAI API error ${response.status}`);
   }
-  const data = await response.json();
-  return data.choices[0].message.content;
+  return parseOpenAIReply(await response.json());
 }
 
 async function callGoogle(prompts, apiKey, model, temperature, targetWordCount) {
@@ -110,10 +172,10 @@ async function callGoogle(prompts, apiKey, model, temperature, targetWordCount) 
     const err = await response.json().catch(() => ({}));
     throw new Error(err?.error?.message ?? `Google API error ${response.status}`);
   }
-  const data = await response.json();
-  return data.candidates[0].content.parts[0].text;
+  return parseGoogleReply(await response.json());
 }
 
+// Resolves to { text, status, hitTokenLimit, reasoningTokens }; see buildReply().
 export async function generateContent(prompts, provider, apiKey, model, temperature, targetWordCount) {
   switch (provider) {
     case 'claude': return callClaude(prompts, apiKey, model ?? DEFAULT_MODELS.claude, temperature, targetWordCount);

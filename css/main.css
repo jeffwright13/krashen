@@ -507,6 +507,16 @@ html, body {
 #meta-topic::before  { content: 'Topic: ';     font-weight: 600; }
 #meta-date::before   { content: 'Generated: '; font-weight: 600; }
 
+/* Shown above a piece the provider stopped before it was finished */
+#truncated-notice {
+  max-width: var(--content-max-width);
+  padding: 0.5rem 1rem;
+  margin-bottom: 1.5rem;
+  border-left: 3px solid var(--pico-del-color);
+  font-size: 0.85rem;
+  color: var(--pico-muted-color);
+}
+
 /* Error display */
 #error-display {
   max-width: var(--content-max-width);

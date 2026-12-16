@@ -54,6 +54,7 @@ export function toggleLoading(visible) {
   if (visible) {
     document.getElementById('error-display').hidden   = true;
     document.getElementById('content-metadata').hidden = true;
+    document.getElementById('truncated-notice').hidden = true;
   }
 }
 
@@ -71,7 +72,7 @@ export function extractContextSentence(paragraph, term) {
   return paragraph.slice(0, 120).replace(/\t|\n/g, ' ').trim();
 }
 
-export function renderContent(text, { cefrLevel, wordCount, topic, date }) {
+export function renderContent(text, { cefrLevel, wordCount, topic, date, truncated = false }) {
   toggleLoading(false);
   document.getElementById('error-display').hidden = true;
 
@@ -86,4 +87,5 @@ export function renderContent(text, { cefrLevel, wordCount, topic, date }) {
   document.getElementById('meta-topic').textContent = topic;
   document.getElementById('meta-date').textContent  = date;
   document.getElementById('content-metadata').hidden = false;
+  document.getElementById('truncated-notice').hidden = !truncated;
 }

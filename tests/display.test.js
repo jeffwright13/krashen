@@ -12,6 +12,7 @@ const FIXTURE = `
     <span id="meta-topic"></span>
     <span id="meta-date"></span>
   </div>
+  <p id="truncated-notice" hidden></p>
   <div id="content-display"></div>
 `;
 
@@ -362,6 +363,28 @@ describe('renderContent — state cleanup', () => {
     toggleLoading(true);
     renderContent(text, meta);
     expect(document.getElementById('generate-btn').disabled).toBe(false);
+  });
+});
+
+describe('renderContent — cut-off notice', () => {
+  const meta   = { cefrLevel: 'A2', wordCount: 4, topic: 'test', date: '12/15/2026' };
+  const notice = () => document.getElementById('truncated-notice');
+
+  it('shows the notice for a truncated piece', () => {
+    renderContent('El perro corrió y', { ...meta, truncated: true });
+    expect(notice().hidden).toBe(false);
+  });
+
+  it('hides the notice again when a complete piece is shown next', () => {
+    renderContent('El perro corrió y', { ...meta, truncated: true });
+    renderContent('Fin.', meta);
+    expect(notice().hidden).toBe(true);
+  });
+
+  it('hides the notice while a new piece is loading', () => {
+    renderContent('El perro corrió y', { ...meta, truncated: true });
+    toggleLoading(true);
+    expect(notice().hidden).toBe(true);
   });
 });
 

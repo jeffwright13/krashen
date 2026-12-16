@@ -1,6 +1,6 @@
 import { validateConfig, parseOutputLength, DEFAULT_CONFIG, DEFAULT_MODELS } from './config.js';
 import { buildSystemPrompt, buildUserPrompt, buildDefinePrompt, parseDefineResponse } from './prompt.js';
-import { generateContent, testApiKey } from './llm.js';
+import { generateContent, emptyReplyMessage, testApiKey } from './llm.js';
 import { getApiKey, setApiKey, getModel, setModel, getSettings, setSettings } from './storage.js';
 import { getHistory, appendHistory, deleteHistoryEntry, clearHistory, mergeHistory } from './history.js';
 import { exportPieceAsMarkdown, exportPieceAsHTML, exportLibraryAsJSON, exportLibraryAsMarkdown } from './export.js';
@@ -81,9 +81,12 @@ async function handleGenerate(e) {
     updatePromptDebug();
 
     const model    = getModel(config.provider);
-    const content  = await generateContent(
+    const reply    = await generateContent(
       prompts, config.provider, apiKey, model || undefined, undefined, config.outputLength
     );
+    if (reply.status === 'empty') throw new Error(emptyReplyMessage(reply));
+    const content   = reply.text;
+    const truncated = reply.status === 'truncated';
     const wordCount = content.trim().split(/\s+/).length;
     const date      = new Date().toLocaleDateString();
 
@@ -93,8 +96,9 @@ async function handleGenerate(e) {
       id: Date.now(), date, config, content, wordCount, topic: config.topic, title,
       profileId:   activeProfile?.id   ?? null,
       profileName: activeProfile?.name ?? null,
+      ...(truncated && { truncated }),
     });
-    renderContent(content, { cefrLevel: config.cefrLevel, wordCount, topic: config.topic, date });
+    renderContent(content, { cefrLevel: config.cefrLevel, wordCount, topic: config.topic, date, truncated });
     appendHistory(currentEntry);
     document.getElementById('export-piece-btn').disabled = false;
     document.getElementById('export-html-btn').disabled = false;
@@ -439,8 +443,11 @@ async function fetchDefineResult(text, context) {
   if (!apiKey) throw new Error(`No API key set for ${provider}.`);
 
   const prompts = buildDefinePrompt(text, context, targetLang, nativeLang);
-  const raw     = await generateContent(prompts, provider, apiKey, model, DEFINE_TEMPERATURE);
-  return parseDefineResponse(raw);
+  const reply   = await generateContent(prompts, provider, apiKey, model, DEFINE_TEMPERATURE);
+  // Throwing keeps a blank or partial definition out of the cache.
+  if (reply.status === 'empty')     throw new Error(emptyReplyMessage(reply));
+  if (reply.status === 'truncated') throw new Error('The definition was cut off. Please try again.');
+  return parseDefineResponse(reply.text);
 }
 
 // Runs a fresh lookup, stores it in the cache (overwriting any prior entry for
@@ -590,7 +597,8 @@ function renderHistoryList() {
     const cefr    = entry.config?.cefrLevel ?? '';
     const source  = entry.source === 'user' ? 'imported' : null;
     const profile = entry.profileName ?? null;
-    const detail  = [cefr, `~${entry.wordCount} words`, entry.date, source, profile].filter(Boolean).join(' · ');
+    const cutOff  = entry.truncated ? 'cut off' : null;
+    const detail  = [cefr, `~${entry.wordCount} words`, cutOff, entry.date, source, profile].filter(Boolean).join(' · ');
 
     item.innerHTML = `
       <label class="history-item-check" aria-label="Select">
@@ -619,6 +627,7 @@ function renderHistoryList() {
         wordCount: entry.wordCount,
         topic:     entry.topic ?? '',
         date:      entry.date,
+        truncated: entry.truncated,
       });
       document.getElementById('export-piece-btn').disabled = false;
       document.getElementById('export-html-btn').disabled = false;
@@ -906,6 +915,7 @@ initDisplaySettingsModal();
       wordCount:  saved.wordCount,
       topic:      saved.topic ?? '',
       date:       saved.date,
+      truncated:  saved.truncated,
     });
     document.getElementById('export-piece-btn').disabled = false;
     document.getElementById('export-html-btn').disabled = false;
