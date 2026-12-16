@@ -101,6 +101,7 @@ a DOM. Both run automatically via `npm test`.
 | `prompt.test.js` | Vitest | `buildSystemPrompt`, `buildUserPrompt`, `buildDefinePrompt`, `parseDefineResponse` |
 | `storage.test.js` | Vitest | localStorage read/write, settings deep-merge, history CRUD |
 | `history.test.js` | Vitest | `getHistory`, `deleteHistoryEntry`, `clearHistory`, profile stamp |
+| `evals.test.js` | Vitest | Prompt-comparison cases and generator (no real API calls) |
 | `llm.test.js` | Vitest | Endpoint, headers, and response parsing per provider |
 | `display.test.js` | Vitest | DOM rendering, markdown blocks, toast, `triggerDownload` |
 | `security.test.js` | Vitest | API key storage and transmission guarantees |
@@ -111,6 +112,17 @@ a DOM. Both run automatically via `npm test`.
 | `vocab.test.js` | Node CJS | `recordLookup` (lemma/forms), `deleteTerm`, `setActive` |
 
 The orchestration layer (`app.js`) is verified by manual in-browser testing.
+
+### Comparing prompt versions
+
+`evals/generate.js` sends the fixed requests in `evals/cases.js` through the app's own prompt and API
+code, and saves each piece (`.md`) with its exact request and response (`.json`) in `evals/runs/<label>/`
+(not tracked by git). It makes real, billed OpenAI calls, so it is never run by `npm test` or CI.
+
+```bash
+node evals/generate.js before --dry-run   # print the prompts only
+node evals/generate.js before --runs 3    # needs OPENAI_API_KEY in the environment
+```
 
 ---
 
