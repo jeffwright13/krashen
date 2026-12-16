@@ -5,19 +5,25 @@ import { DEFAULT_MODELS } from './config.js';
 // content longer than ~1400-1600 words regardless of what the user asked for.
 // These constants convert a requested word count into an output-token budget
 // with headroom for the words-per-token ratio of non-English prose, a title
-// line, and formatting — while keeping the previous 2048 default for requests
-// that don't specify a target (e.g. Define lookups) or fall below it.
-const DEFAULT_MAX_TOKENS = 2048;
+// line, and formatting — with a 2048 minimum for requests that don't specify a
+// target (e.g. Define lookups) or fall below it.
+//
+// Reasoning models count their hidden reasoning against the same limit, so every
+// request also gets a fixed allowance for that on top of its writing share. Only
+// tokens actually used are billed.
+const MIN_WRITING_TOKENS = 2048;
+const MAX_WRITING_TOKENS = 8192;
+const REASONING_TOKEN_ALLOWANCE = 4096;
 const WORDS_TO_TOKENS_RATIO = 2.2;
 const TOKEN_BUDGET_OVERHEAD = 300;
-const MAX_TOKENS_CEILING = 8192;
 
 function estimateMaxTokens(targetWordCount) {
   if (typeof targetWordCount !== 'number' || !Number.isFinite(targetWordCount)) {
-    return DEFAULT_MAX_TOKENS;
+    return MIN_WRITING_TOKENS + REASONING_TOKEN_ALLOWANCE;
   }
   const estimated = Math.round(targetWordCount * WORDS_TO_TOKENS_RATIO) + TOKEN_BUDGET_OVERHEAD;
-  return Math.min(MAX_TOKENS_CEILING, Math.max(DEFAULT_MAX_TOKENS, estimated));
+  const writingTokens = Math.min(MAX_WRITING_TOKENS, Math.max(MIN_WRITING_TOKENS, estimated));
+  return writingTokens + REASONING_TOKEN_ALLOWANCE;
 }
 
 // Every provider function returns one of these. The providers' normal stop reasons are

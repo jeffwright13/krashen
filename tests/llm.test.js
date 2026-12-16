@@ -276,62 +276,54 @@ describe('generateContent — temperature passthrough', () => {
   });
 });
 
-describe('generateContent — max output tokens scale with requested length', () => {
+describe('generateContent — output-token allowance', () => {
   beforeEach(() => { vi.unstubAllGlobals(); });
 
-  // Regression guard: max_tokens was previously hardcoded to 2048 on the Claude
-  // path, which silently truncated any request for content longer than ~1400-1600
-  // words (e.g. a 2500-word Article) regardless of what the user asked for.
+  // The allowance is a writing share (2048 minimum, scaled by the requested word
+  // count, 8192 maximum) plus a fixed 4096 for hidden reasoning, which providers
+  // count against the same limit.
+  const REASONING_ALLOWANCE = 4096;
 
-  it('Claude: default max_tokens (no target word count given) stays at 2048', async () => {
+  async function claudeMaxTokens(targetWordCount) {
     const fetch = mockFetch(200, { content: [{ type: 'text', text: 'test' }] });
     vi.stubGlobal('fetch', fetch);
-    await generateContent(mockPrompts, 'claude', 'sk-ant-key');
-    const body = JSON.parse(fetch.mock.calls[0][1].body);
-    expect(body.max_tokens).toBe(2048);
+    await generateContent(mockPrompts, 'claude', 'sk-ant-key', undefined, undefined, targetWordCount);
+    return JSON.parse(fetch.mock.calls[0][1].body).max_tokens;
+  }
+
+  it('no target word count (Define): minimum writing share plus reasoning', async () => {
+    expect(await claudeMaxTokens(undefined)).toBe(2048 + REASONING_ALLOWANCE);
   });
 
-  it('Claude: max_tokens scales up for a large requested word count', async () => {
-    const fetch = mockFetch(200, { content: [{ type: 'text', text: 'test' }] });
-    vi.stubGlobal('fetch', fetch);
-    await generateContent(mockPrompts, 'claude', 'sk-ant-key', undefined, undefined, 2500);
-    const body = JSON.parse(fetch.mock.calls[0][1].body);
-    expect(body.max_tokens).toBeGreaterThan(2048);
+  it('a short piece gets the same minimum', async () => {
+    expect(await claudeMaxTokens(100)).toBe(2048 + REASONING_ALLOWANCE);
   });
 
-  it('Claude: max_tokens for a small requested word count never drops below the 2048 floor', async () => {
-    const fetch = mockFetch(200, { content: [{ type: 'text', text: 'test' }] });
-    vi.stubGlobal('fetch', fetch);
-    await generateContent(mockPrompts, 'claude', 'sk-ant-key', undefined, undefined, 100);
-    const body = JSON.parse(fetch.mock.calls[0][1].body);
-    expect(body.max_tokens).toBe(2048);
+  it('a long piece scales with the word count and still gets the full reasoning allowance', async () => {
+    expect(await claudeMaxTokens(2500)).toBe(2500 * 2.2 + 300 + REASONING_ALLOWANCE);
+  });
+
+  it('the writing share is capped for extreme word counts', async () => {
+    expect(await claudeMaxTokens(1_000_000)).toBe(8192 + REASONING_ALLOWANCE);
   });
 
   // Reasoning models such as gpt-6-luna reject max_tokens outright ("Use
   // 'max_completion_tokens' instead"); older OpenAI models accept either.
-  it('OpenAI: sends a max_completion_tokens field that scales with the requested word count', async () => {
+  it('OpenAI: sends the allowance as max_completion_tokens, not max_tokens', async () => {
     const fetch = mockFetch(200, { choices: [{ message: { content: 'test' } }] });
     vi.stubGlobal('fetch', fetch);
     await generateContent(mockPrompts, 'openai', 'sk-openai-key', undefined, undefined, 2500);
     const body = JSON.parse(fetch.mock.calls[0][1].body);
-    expect(body.max_completion_tokens).toBeGreaterThan(2048);
+    expect(body.max_completion_tokens).toBe(2500 * 2.2 + 300 + REASONING_ALLOWANCE);
     expect(body).not.toHaveProperty('max_tokens');
   });
 
-  it('Google: sends a maxOutputTokens field that scales with the requested word count', async () => {
+  it('Google: sends the allowance as maxOutputTokens', async () => {
     const fetch = mockFetch(200, { candidates: [{ content: { parts: [{ text: 'test' }] } }] });
     vi.stubGlobal('fetch', fetch);
     await generateContent(mockPrompts, 'google', 'google-api-key', undefined, undefined, 2500);
     const body = JSON.parse(fetch.mock.calls[0][1].body);
-    expect(body.generationConfig.maxOutputTokens).toBeGreaterThan(2048);
-  });
-
-  it('does not let the computed token budget run away for extreme word counts', async () => {
-    const fetch = mockFetch(200, { content: [{ type: 'text', text: 'test' }] });
-    vi.stubGlobal('fetch', fetch);
-    await generateContent(mockPrompts, 'claude', 'sk-ant-key', undefined, undefined, 1_000_000);
-    const body = JSON.parse(fetch.mock.calls[0][1].body);
-    expect(body.max_tokens).toBeLessThanOrEqual(8192);
+    expect(body.generationConfig.maxOutputTokens).toBe(2500 * 2.2 + 300 + REASONING_ALLOWANCE);
   });
 });
 

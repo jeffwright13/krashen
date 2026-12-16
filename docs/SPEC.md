@@ -99,8 +99,6 @@ The app assembles configured parameters into a structured LLM prompt. This is th
 - Fullscreen mode: collapses the config panel to give full viewport to reading; Esc to restore
 - Column width: user-configurable max-width (default 70 ch); can be disabled for full-width layout
 
----
-
 ### 3.1 Incomplete replies
 
 `generateContent()` (`js/llm.js`) reports how each reply ended, normalized across providers:
@@ -111,7 +109,11 @@ The app assembles configured parameters into a structured LLM prompt. This is th
 | `truncated` | Text, but stopped early (token limit, content filter, or any other abnormal reason) | Shown and saved with `truncated: true`; a notice appears above the piece, and History labels it "cut off" | Error; not cached |
 | `empty` | No text | Error; nothing saved or counted toward words read. The message names hidden reasoning when that used up the token allowance | Error; not cached |
 
+The output-token limit sent with each request is a writing share (`words × 2.2 + 300`, between 2048 and 8192) plus a fixed 4096 for hidden reasoning, which providers count against the same limit.
+
 Nothing is retried automatically. Exports do not carry the cut-off notice; the library JSON export includes the `truncated` field.
+
+---
 
 ## 4. Settings & Persistence
 
