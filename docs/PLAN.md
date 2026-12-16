@@ -644,7 +644,8 @@ The "Deferred to later milestones" / "Known issues and deferred work" lists insi
 Genuinely open items:
 
 - **CEFR half-levels between A1 and A2 (and possibly other adjacent pairs).** Scoped 2026-07-17 — see dedicated section below.
-- **Freeform "Misc instructions" field alongside grammar/vocab include-exclude.** Scoped 2026-07-17 — see dedicated section below.
+- **Freeform "Misc instructions" field alongside grammar/vocab include-exclude.** Scoped 2026-07-17 — see dedicated section below. Prioritized 2026-12-15: build it after the prompt rewrite (`feature/prompt-quality`) ships, before the slang setting. It is the general way to override a prompt default ("end with a moral", "make it funny"), instead of a separate control for each. Precedence: the user's instructions win over the craft, article and slang rules, but not over the target language or CEFR level, and the prompt must say so (`sf-audit/COMPARISON.md` D-005, G-09).
+- **Slang setting: None / A little / Lots.** Noted 2026-12-15. How much regional slang a piece has is taste, not quality (someone moving to Mexico City may want lots). "A little" is the default and matches the rewritten prompt: two or three expressions in informal dialogue, none in narration. To decide: whether "Lots" also allows slang in narration and articles, and what the control does for the Neutral dialect, which has none. Build after the misc instructions field, in its own PR.
 - **Regenerate existing content at a different difficulty level.** Scoped 2026-07-17; revisited 2026-10-15 with the user now wanting the *same* story re-leveled, which points to option (C) — see dedicated section below.
 - **Retell the same story in 1st / 2nd / 3rd person.** Noted 2026-10-15. Shares the "retell from source text" path with re-leveling and is the simpler of the two, so the natural first use of it — see dedicated section below.
 - **Custom user-overridden Define definitions.** Scoped 2026-07-17 — see dedicated section below.
