@@ -23,7 +23,7 @@ The core of Krashen is a structured prompt template that a user fills out to spe
 | Parameter | Options / Format | Notes |
 |---|---|---|
 | Tense/grammar focus | Checklist of tenses + free text | e.g. "include pretérito, imperfecto; avoid subjunctive" |
-| Sentence length ceiling | Number (words) | e.g. max 15 words per sentence |
+| Sentence length ceiling | Optional whole number (1–100 words, digits only) | Enter 15 for at most 15 words per sentence. Leave blank for no limit. |
 | Dialogue vs. prose ratio | Slider or select: all-prose / mostly-prose / mixed / mostly-dialogue / all-dialogue | Dialogue tends to be more accessible for CI |
 | Connector density | Low / Normal / High | High: explicitly request pero, así que, sin embargo, etc. |
 | Specific words/phrases to include | Text field (comma-separated) | LLM instructed to weave these in naturally |

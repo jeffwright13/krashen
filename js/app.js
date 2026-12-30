@@ -1,4 +1,4 @@
-import { validateConfig, parseOutputLength, DEFAULT_CONFIG, DEFAULT_MODELS } from './config.js';
+import { validateConfig, parseOutputLength, parseSentenceLengthCeiling, DEFAULT_CONFIG, DEFAULT_MODELS } from './config.js';
 import { buildSystemPrompt, buildUserPrompt, buildDefinePrompt, parseDefineResponse } from './prompt.js';
 import { generateContent, emptyReplyMessage, testApiKey } from './llm.js';
 import { getApiKey, setApiKey, getModel, setModel, getSettings, setSettings } from './storage.js';
@@ -42,7 +42,7 @@ function readConfig() {
     nativeLanguage:        document.getElementById('native-language').value.trim(),
     tenseFocus:            document.getElementById('tense-focus').value
                              .split(',').map(s => s.trim()).filter(Boolean),
-    sentenceLengthCeiling: sentenceRaw ? parseInt(sentenceRaw, 10) : null,
+    sentenceLengthCeiling: parseSentenceLengthCeiling(sentenceRaw),
     connectorDensity:      document.getElementById('connector-density').value,
     includeWords:          document.getElementById('include-words').value.trim(),
     excludeWords:          document.getElementById('exclude-words').value.trim(),

@@ -8,6 +8,18 @@ _Entries are immutable once written, with one exception: when a later decision o
 
 ---
 
+## 2026-12-30 — Validate the optional sentence length before generating
+
+**Decision**
+
+For [#16](https://github.com/jeffwright13/krashen/issues/16), use the same text input and numeric keyboard hint as Length. See “2026-12-14 — Output length must be plain digits from 50 to 3000; anything else is rejected”. A blank field leaves the ceiling unset. Require plain digits and a whole number from 1 to 100 for any other input.
+
+**Rationale**
+
+A number input can turn an invalid entry into an empty string, which removes the limit. Reading the original text lets the form flag typos such as `1e1` and `7.5` before sending a request. The range matches the previous field's minimum and maximum.
+
+---
+
 ## 2026-12-15 — Every request gets 4096 extra output tokens for hidden reasoning
 **Decision:** `estimateMaxTokens()` (`js/llm.js`) keeps its writing share (`words × 2.2 + 300`, between 2048 and 8192) and adds a fixed `REASONING_TOKEN_ALLOWANCE` of 4096. The limit sent is therefore 6144 for Define and short pieces, about 11,000 for the 3000-word maximum, and never more than 12,288. It applies to all three providers.
 **Rationale:** Reasoning models count hidden reasoning against the output limit. Captured `gpt-6-luna` runs spent 324, 660 and 1023 tokens on reasoning for short pieces. The old 2048 minimum also covered the default 700 words, which need very roughly 1050 tokens to write, so a run like the third would not fit. The allowance is a fixed addition rather than a higher minimum, because a higher minimum would leave long pieces with no room for reasoning. Whether reasoning grows with length is unknown. 4096 is four times the largest figure seen: a judgement from three runs, not a measured limit. Issue #12 had left this until truncation data existed; it was brought forward because the detection change only reports the failure, while this prevents most of it. Only tokens used are billed, so normal runs cost the same, but a runaway reply can now cost more. One trade-off: a model override whose own output limit is below 6144 (some older models stop at 4096) is now rejected by its provider on every request, where before only long pieces were. No default model is affected.

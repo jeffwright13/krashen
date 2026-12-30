@@ -12,6 +12,8 @@ export const DEFAULT_MODELS = {
 // the output-token budget in js/llm.js caps out a little above it.
 export const OUTPUT_LENGTH_MIN = 50;
 export const OUTPUT_LENGTH_MAX = 3000;
+export const SENTENCE_LENGTH_MIN = 1;
+export const SENTENCE_LENGTH_MAX = 100;
 
 // Strict by design: only plain digits are accepted. parseInt() would read "1,500" as 1
 // and "12abc" as 12, silently turning a typo into a different request.
@@ -19,6 +21,12 @@ export function parseOutputLength(raw) {
   if (typeof raw !== 'string') return NaN;
   const trimmed = raw.trim();
   return /^\d+$/.test(trimmed) ? Number(trimmed) : NaN;
+}
+
+// Unlike the total length, the sentence limit can be left blank.
+export function parseSentenceLengthCeiling(raw) {
+  if (typeof raw === 'string' && raw.trim() === '') return null;
+  return parseOutputLength(raw);
 }
 
 export const DEFAULT_CONFIG = {
@@ -68,10 +76,9 @@ export function validateConfig(config) {
     errors.push(`length must be a whole number from ${OUTPUT_LENGTH_MIN} to ${OUTPUT_LENGTH_MAX} (digits only)`);
   }
 
-  if (config.sentenceLengthCeiling !== null && config.sentenceLengthCeiling !== undefined) {
-    if (typeof config.sentenceLengthCeiling !== 'number' || config.sentenceLengthCeiling <= 0) {
-      errors.push('sentence length ceiling must be a positive number');
-    }
+  const ceiling = config.sentenceLengthCeiling;
+  if (ceiling != null && (!Number.isInteger(ceiling) || ceiling < SENTENCE_LENGTH_MIN || ceiling > SENTENCE_LENGTH_MAX)) {
+    errors.push(`sentence length ceiling must be a whole number from ${SENTENCE_LENGTH_MIN} to ${SENTENCE_LENGTH_MAX} (digits only)`);
   }
 
   return { valid: errors.length === 0, errors };

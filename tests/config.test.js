@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  validateConfig, parseOutputLength, DEFAULT_CONFIG, CEFR_LEVELS, WORD_CAPS, PROVIDERS,
+  validateConfig, parseOutputLength, parseSentenceLengthCeiling, DEFAULT_CONFIG, CEFR_LEVELS, WORD_CAPS, PROVIDERS,
   OUTPUT_LENGTH_MIN, OUTPUT_LENGTH_MAX,
 } from '../js/config.js';
 
@@ -110,6 +110,35 @@ describe('parseOutputLength', () => {
 
   it('returns NaN for non-string input', () => {
     expect(parseOutputLength(undefined)).toBeNaN();
+  });
+});
+
+describe('parseSentenceLengthCeiling', () => {
+  it.each(['', '   '])('leaves a blank field unset (%j)', raw => {
+    expect(parseSentenceLengthCeiling(raw)).toBeNull();
+  });
+
+  it('parses digits with surrounding whitespace', () => {
+    expect(parseSentenceLengthCeiling(' 15 ')).toBe(15);
+  });
+
+  it.each(['12abc', 'abc', '1,5', '7.5', '1e1', '+7', '-5', '1 2', undefined])('rejects %j', raw => {
+    expect(parseSentenceLengthCeiling(raw)).toBeNaN();
+  });
+});
+
+describe('validateConfig — sentence length ceiling', () => {
+  const validate = sentenceLengthCeiling =>
+    validateConfig({ ...DEFAULT_CONFIG, topic: 'a walk', sentenceLengthCeiling });
+
+  it.each([null, undefined, 1, 15, 100])('accepts %s', value => {
+    expect(validate(value).valid).toBe(true);
+  });
+
+  it.each([0, -1, 7.5, NaN, Infinity, '15', 101, 1000])('rejects %s with the allowed range', value => {
+    expect(validate(value).errors).toEqual([
+      'sentence length ceiling must be a whole number from 1 to 100 (digits only)',
+    ]);
   });
 });
 
